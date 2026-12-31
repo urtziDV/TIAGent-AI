@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.15.1** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.16.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.15.1.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.16.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -305,6 +305,17 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 <p align="center"><img src="screenshots/tia-markdown.png" alt="Assistant answer with rendered Markdown" width="560"></p>
 
 <p align="center"><em>The assistant with Markdown: heading, lists, bold text, code and table.</em></p>
+
+### 4.15. Voice dictation
+
+- The **microphone** button sits between the input box and **Enviar**.
+- Press the microphone to start: the button turns blue with a stop icon and the status shows “Listening…”. Speak normally; every recognised phrase is appended to the input box.
+- Press the microphone again to stop dictation. Text is not sent automatically: review it and press **Enter** or **Enviar**; `Shift+Enter` inserts a line.
+- Dictation stops when you send, start a new chat, change the interface language or run another assistant operation.
+- It uses **Windows** desktop speech recognition and the interface language (es-ES or en-US; another available recognizer is used if that one is missing). It does not use the gateway, the chat model or external voice services.
+- It needs a microphone and a Windows speech language pack. If either is missing, TIAgent AI shows a notice; check **Settings > Time & language > Speech**.
+- Technical names may be recognised imperfectly. The text stays in the input box for correction before sending.
+- Audio is processed locally by Windows and is not sent to the model provider. Only the text you send reaches the gateway and the model.
 
 ## 5. Configuration and paths
 

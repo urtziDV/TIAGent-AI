@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.15.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.16.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.15.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.16.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -306,6 +306,17 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 
 <p align="center"><em>El asistente con Markdown: título, listas, negritas, código y tabla.</em></p>
 
+### 4.15. Dictado por voz
+
+- El botón de **micrófono** está entre el cuadro de texto y **Enviar**.
+- Pulsa el micrófono para empezar: el botón se vuelve azul con el icono de parada y el estado muestra «Escuchando…». Habla con normalidad; cada frase reconocida se añade al cuadro de texto.
+- Pulsa otra vez el micrófono para detener el dictado. El texto no se envía automáticamente: revísalo y pulsa **Enter** o **Enviar**; `Shift+Enter` añade una línea.
+- El dictado se detiene al enviar, iniciar un chat nuevo, cambiar el idioma de la interfaz o ejecutar otra operación del asistente.
+- Usa el reconocedor de escritorio de **Windows** y el idioma de la interfaz (es-ES o en-US; si no está instalado, usa otro reconocedor disponible). No usa el gateway, el modelo del chat ni servicios de voz externos.
+- Necesita un micrófono y un paquete de voz de Windows. Si falta alguno, TIAgent AI muestra un aviso; revisa **Configuración > Hora e idioma > Voz**.
+- Los nombres técnicos pueden reconocerse de forma imperfecta. El texto queda en el cuadro para corregirlo antes de enviarlo.
+- El audio se procesa localmente por Windows; no se envía al proveedor del modelo. Solo el texto que envías llega al gateway y al modelo.
+
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -418,7 +429,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.15.1** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.16.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

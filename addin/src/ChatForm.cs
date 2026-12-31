@@ -51,6 +51,10 @@ namespace TIAgentAI
         private ComboBox _providerCombo;
         private ComboBox _modelCombo;
         private Button _sendButton;
+        private ModernButton _voiceButton;
+        private VoiceInput _voiceInput;
+        private bool _voiceListening;
+        private bool _voiceAvailable;
         private Button _settingsButton;
         private Button _newChatButton;
         private Button _refreshButton;
@@ -198,6 +202,10 @@ namespace TIAgentAI
             _titleFont = new Font(displayFamily, 15f, FontStyle.Bold);
             _welcomeFont = new Font(displayFamily, 22f, FontStyle.Bold);
             _markdownRenderer = new MarkdownRenderer(_baseFont, _monoFont, _textColor, _muted, _accent);
+            _voiceInput = new VoiceInput();
+            _voiceInput.PhraseRecognized += OnVoicePhrase;
+            _voiceInput.Stopped += OnVoiceStopped;
+            _voiceInput.Failed += OnVoiceFailed;
 
             Text = "TIAgent AI";
             BackColor = _bg;
@@ -615,9 +623,10 @@ namespace TIAgentAI
             TableLayoutPanel composerLayout = new TableLayoutPanel();
             composerLayout.Dock = DockStyle.Fill;
             composerLayout.BackColor = Color.White;
-            composerLayout.ColumnCount = 2;
+            composerLayout.ColumnCount = 3;
             composerLayout.RowCount = 1;
             composerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            composerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44f));
             composerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 124f));
             composerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
             composer.Controls.Add(composerLayout);
@@ -657,15 +666,24 @@ namespace TIAgentAI
             inputHost.Controls.Add(_inputPlaceholder);
             _inputPlaceholder.BringToFront();
 
+            _voiceButton = MakeIconButton("\uE720");
+            _voiceButton.Dock = DockStyle.Fill;
+            _voiceButton.Margin = new Padding(8, 0, 0, 0);
+            _voiceButton.GlyphSize = 12f;
+            _voiceButton.Click += delegate { ToggleVoice(); };
+            composerLayout.Controls.Add(_voiceButton, 1, 0);
+            _voiceAvailable = VoiceInput.PreferredCultureName(UiText.IsEnglish).Length > 0;
+
             _sendButton = MakeSendButton("Enviar", "\uE724");
             _sendButton.Dock = DockStyle.Fill;
             _sendButton.Margin = new Padding(10, 0, 0, 0);
             _sendButton.Click += async delegate { await SendAsync(); };
-            composerLayout.Controls.Add(_sendButton, 1, 0);
+            composerLayout.Controls.Add(_sendButton, 2, 0);
 
             root.ResumeLayout(false);
             root.PerformLayout();
             UpdateInputPlaceholder();
+            UpdateVoiceUi();
         }
 
         private ModernButton MakeSidebarButton(string text, string glyph, bool primary)
@@ -1047,6 +1065,7 @@ namespace TIAgentAI
             if (_gitButton != null) _gitButton.Enabled = enabled && _tiaConnected;
             if (_auditLogButton != null) _auditLogButton.Enabled = enabled;
             if (_moreButton != null) _moreButton.Enabled = enabled;
+            if (_voiceButton != null) _voiceButton.Enabled = enabled;
         }
 
         private void SetStatus(string text)
@@ -1058,6 +1077,7 @@ namespace TIAgentAI
         private void SetBusy(bool busy)
         {
             _busy = busy;
+            if (busy) StopVoice();
             UpdateUiState();
             UpdateInputPlaceholder();
         }
@@ -1081,6 +1101,161 @@ namespace TIAgentAI
                 MessageBox.Show(this, "No se pudo cambiar el modo: " + ex.Message, "TIAgent AI",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        private void ToggleVoice()
+        {
+            if (_closing || _busy || !_uiReady) return;
+            if (_voiceListening)
+            {
+                StopVoice();
+                return;
+            }
+            if (!_voiceAvailable || _voiceInput == null)
+            {
+                SetStatus("Dictado no disponible.");
+                MessageBox.Show(this,
+                    "Dictado no disponible: instala un paquete de voz de Windows (Configuración > Hora e idioma > Voz).",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try
+            {
+                _voiceInput.Start(UiText.IsEnglish);
+                _voiceListening = true;
+                UpdateVoiceUi();
+                SetStatus("Escuchando…");
+                if (_input != null) _input.Focus();
+            }
+            catch (Exception ex)
+            {
+                _voiceListening = false;
+                UpdateVoiceUi();
+                AddInLog.Write("Voice start failed: " + ex);
+                SetStatus("No se pudo iniciar el dictado.");
+                MessageBox.Show(this,
+                    "No se pudo iniciar el dictado. Comprueba que Windows tenga un micrófono y un paquete de voz instalado (Configuración > Hora e idioma > Voz).",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void StopVoice()
+        {
+            bool was = _voiceListening;
+            _voiceListening = false;
+            try { if (_voiceInput != null) _voiceInput.Stop(); } catch { }
+            UpdateVoiceUi();
+            if (was && !_closing)
+            {
+                if (!_busy) SetStatus("Listo.");
+                if (_input != null && _input.Enabled) _input.Focus();
+            }
+        }
+
+        private void UpdateVoiceUi()
+        {
+            if (_voiceButton == null) return;
+            if (_voiceListening)
+            {
+                _voiceButton.Glyph = "\uE71A";
+                _voiceButton.FillColor = _accent;
+                _voiceButton.HoverColor = FluentPalette.AccentHover;
+                _voiceButton.PressedColor = FluentPalette.AccentPressed;
+                _voiceButton.BorderColor = _accent;
+                _voiceButton.GlyphColor = Color.White;
+                _voiceButton.ForeColor = Color.White;
+                _voiceButton.AccessibleName = UiText.T("Detener dictado");
+            }
+            else
+            {
+                _voiceButton.Glyph = "\uE720";
+                _voiceButton.FillColor = Color.White;
+                _voiceButton.HoverColor = FluentPalette.SurfaceMuted;
+                _voiceButton.PressedColor = Color.FromArgb(226, 232, 240);
+                _voiceButton.BorderColor = FluentPalette.Border;
+                _voiceButton.GlyphColor = FluentPalette.Muted;
+                _voiceButton.ForeColor = FluentPalette.Text;
+                _voiceButton.AccessibleName = UiText.T("Dictar por voz");
+            }
+            _voiceButton.Invalidate();
+            UpdateVoiceTooltip();
+        }
+
+        private void UpdateVoiceTooltip()
+        {
+            if (_toolTip == null || _voiceButton == null) return;
+            string label;
+            if (!_voiceAvailable)
+            {
+                label = UiText.T("Dictado no disponible: instala un paquete de voz de Windows.");
+            }
+            else if (_voiceListening)
+            {
+                label = UiText.T("Detener dictado");
+            }
+            else
+            {
+                label = UiText.T("Dictar por voz");
+                string culture = VoiceInput.PreferredCultureName(UiText.IsEnglish);
+                if (culture.Length > 0) label += " (" + culture + ")";
+            }
+            _toolTip.SetToolTip(_voiceButton, label);
+        }
+
+        private void OnVoicePhrase(string text)
+        {
+            if (_closing || string.IsNullOrEmpty(text)) return;
+            try
+            {
+                if (IsHandleCreated && !IsDisposed)
+                    BeginInvoke(new Action(delegate { AppendVoiceText(text); }));
+            }
+            catch { }
+        }
+
+        private void OnVoiceStopped()
+        {
+            if (_closing) return;
+            try
+            {
+                if (IsHandleCreated && !IsDisposed)
+                    BeginInvoke(new Action(delegate { if (_voiceListening) StopVoice(); }));
+            }
+            catch { }
+        }
+
+        private void OnVoiceFailed(string detail)
+        {
+            if (_closing) return;
+            try
+            {
+                if (IsHandleCreated && !IsDisposed)
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (_closing) return;
+                        if (_voiceListening) StopVoice();
+                        AddInLog.Write("Voice stopped: " + (detail ?? ""));
+                        SetStatus("El dictado se detuvo.");
+                        MessageBox.Show(this,
+                            "El dictado se detuvo por un problema con el micrófono. Comprueba que esté conectado y disponible.",
+                            "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }));
+            }
+            catch { }
+        }
+
+        private void AppendVoiceText(string text)
+        {
+            if (_closing || _busy || !_voiceListening || _input == null) return;
+            text = (text ?? "").Trim();
+            if (text.Length == 0) return;
+            string existing = _input.Text ?? "";
+            if (existing.Length > 0 && !char.IsWhiteSpace(existing[existing.Length - 1])) existing += " ";
+            _input.Text = existing + text;
+            _input.SelectionStart = _input.Text.Length;
+            _input.SelectionLength = 0;
+            UpdateInputPlaceholder();
+            if (_input.Enabled) _input.Focus();
         }
 
         private async void Input_KeyDown(object sender, KeyEventArgs e)
@@ -1776,11 +1951,14 @@ namespace TIAgentAI
 
         private void ToggleLanguage()
         {
+            if (_voiceListening) StopVoice();
             bool toEnglish = !UiText.IsEnglish;
             UiText.SetEnglish(toEnglish);
             UiText.Apply(this, toEnglish);
             if (_moreMenu != null) UiText.ApplyMenu(_moreMenu.Items, toEnglish);
             RefreshTiaLabel();
+            _voiceAvailable = VoiceInput.PreferredCultureName(toEnglish).Length > 0;
+            UpdateVoiceUi();
             if (_toolTip != null)
             {
                 _toolTip.SetToolTip(_allowWriteCheck, UiText.T("Los cambios en el proyecto piden confirmación."));
@@ -2216,6 +2394,7 @@ namespace TIAgentAI
         private async Task ResetChatAsync()
         {
             if (_busy) return;
+            StopVoice();
             try
             {
                 await _gateway.PostResetAsync();
@@ -2259,6 +2438,8 @@ namespace TIAgentAI
         private void OnFormClosing(object sender, FormClosingEventArgs e)
         {
             _closing = true;
+            _voiceListening = false;
+            try { if (_voiceInput != null) _voiceInput.Dispose(); } catch { }
             try { if (_textFlushTimer != null) _textFlushTimer.Stop(); } catch { }
             try { if (_cts != null) _cts.Cancel(); } catch { }
             try { if (_chatResponse != null) _chatResponse.Dispose(); } catch { }

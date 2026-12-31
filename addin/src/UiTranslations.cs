@@ -272,6 +272,16 @@ namespace TIAgentAI
             d["TIA Portal no está abierto"] = "TIA Portal is not open";
             d["Escribe una instrucción…  (Enter envía · Shift+Enter nueva línea)"] = "Type an instruction…  (Enter sends · Shift+Enter new line)";
             d["Enter: enviar\nShift+Enter: nueva línea\nCtrl+Enter: enviar\nCtrl+N: nuevo chat\nCtrl+E: exportar conversación\nCtrl+F: buscar\nF3: siguiente resultado\nCtrl+L: ir al cuadro de texto"] = "Enter: send\nShift+Enter: new line\nCtrl+Enter: send\nCtrl+N: new chat\nCtrl+E: export conversation\nCtrl+F: search\nF3: next result\nCtrl+L: focus input";
+            d["Dictar por voz"] = "Dictate by voice";
+            d["Detener dictado"] = "Stop dictation";
+            d["Escuchando…"] = "Listening…";
+            d["Dictado no disponible: instala un paquete de voz de Windows."] = "Dictation unavailable: install a Windows speech language pack.";
+            d["No se pudo iniciar el dictado."] = "Could not start dictation.";
+            d["No se pudo iniciar el dictado. Comprueba que Windows tenga un micrófono y un paquete de voz instalado (Configuración > Hora e idioma > Voz)."] = "Could not start dictation. Check that Windows has a microphone and a speech language pack installed (Settings > Time & language > Speech).";
+            d["El dictado se detuvo."] = "Dictation stopped.";
+            d["El dictado se detuvo por un problema con el micrófono. Comprueba que esté conectado y disponible."] = "Dictation stopped because of a microphone problem. Check that it is connected and available.";
+            d["Dictado no disponible."] = "Dictation unavailable.";
+            d["Dictado no disponible: instala un paquete de voz de Windows (Configuración > Hora e idioma > Voz)."] = "Dictation unavailable: install a Windows speech language pack (Settings > Time & language > Speech).";
             return d;
         }
 

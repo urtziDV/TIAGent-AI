@@ -1,4 +1,4 @@
-﻿param(
+param(
   [ValidateSet('19','20','21')]
   [string]$TiaVersion = '21',
   [string]$TiaRoot = 'C:\Program Files\Siemens\Automation',
@@ -33,6 +33,9 @@ $systemRefs = @(
   'System.Web.Extensions.dll',
   'System.Runtime.Serialization.dll'
 )
+$speechRef = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\WPF\System.Speech.dll'
+if (-not (Test-Path $speechRef)) { throw "No se encuentra System.Speech.dll de .NET Framework: $speechRef" }
+$systemRefs += $speechRef
 if ($TiaVersion -eq '21') {
   $sdk = Join-Path $portal 'PublicAPI\V21\net48'
   $tiaRefs = @(

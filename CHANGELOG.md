@@ -1,5 +1,23 @@
 # Changelog / Cambios
 
+## 0.16.0 — 2026-12-31
+
+### Español
+
+- **Dictado por voz**: botón de micrófono en el compositor para hablar al chat usando el reconocedor de escritorio de Windows (`System.Speech`), sin servicios externos.
+- Dictado continuo por frases: el texto reconocido se añade al cuadro de entrada para revisarlo y enviarlo con Enter; no se envía automáticamente.
+- Estado visual de escucha, tooltip con el idioma del reconocedor (es-ES/en-US), parada al enviar/nuevo chat/cambiar idioma y avisos si falta micrófono o paquete de voz.
+- El reconocedor y el audio quedan en Windows; solo el texto enviado llega al gateway y al modelo.
+- README, manuales, capturas y GIF actualizados.
+
+### English
+
+- **Voice dictation**: microphone button in the composer to talk to the chat using the Windows desktop recognizer (`System.Speech`), with no external services.
+- Continuous phrase dictation: recognised text is appended to the input box for review and sending with Enter; it is not sent automatically.
+- Visual listening state, tooltip with the recognizer language (es-ES/en-US), stop on send/new chat/language change and notices when the microphone or speech pack is missing.
+- Recognizer and audio stay in Windows; only the sent text reaches the gateway and the model.
+- README, manuals, screenshots and GIF updated.
+
 ## 0.15.1 — 2026-12-31
 
 ### Español
