@@ -9,7 +9,7 @@ const {
 const { TiaMcpClient } = require('./lib/tiaMcp');
 const { Agent, AgentSession } = require('./lib/agent');
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -23,7 +23,23 @@ function log(msg) {
 
 log('Gateway v' + VERSION + ' arrancando. Config: ' + CONFIG_FILE);
 
-const mcpCfg = Object.assign({}, config.tiaMcp, { logDir: LOG_DIR, maxToolResultChars: config.maxToolResultChars });
+const activeTiaVersion = String(process.env.TIAGENT_AI_TIA_VERSION || config.tiaVersion || '21');
+const gatewayPort = Number(process.env.TIAGENT_AI_PORT || config.port || 47821);
+
+function selectTiaMcp() {
+  const versions = config.tiaMcpVersions || {};
+  const versionCfg = versions[activeTiaVersion];
+  const legacyVersion = String(config.tiaVersion || '21');
+  if (versionCfg && versionCfg.exe) return versionCfg;
+  if (activeTiaVersion === legacyVersion && config.tiaMcp && config.tiaMcp.exe) return config.tiaMcp;
+  if (versionCfg) return versionCfg;
+  return { exe: '', args: ['--tia-major-version', activeTiaVersion, '--profile', 'full', '--allow-write'], cwd: '' };
+}
+
+const selectedTiaMcp = selectTiaMcp();
+log('TIA Portal activo: V' + activeTiaVersion + '; motor MCP: ' + (selectedTiaMcp.exe || '(sin configurar)'));
+
+const mcpCfg = Object.assign({}, selectedTiaMcp, { logDir: LOG_DIR, maxToolResultChars: config.maxToolResultChars });
 const tiaClient = new TiaMcpClient(mcpCfg, log);
 const session = new AgentSession('default');
 session.allowWrite = false;
@@ -108,6 +124,7 @@ function currentConfigPayload() {
   return {
     ok: true,
     version: VERSION,
+    tiaVersion: activeTiaVersion,
     config: publicConfig(config),
     allowWrite: session.allowWrite,
     tia: tiaState,
@@ -289,8 +306,8 @@ server.on('error', (e) => {
   process.exit(1);
 });
 
-server.listen(config.port, config.host, () => {
-  log('Gateway escuchando en http://' + config.host + ':' + config.port + ' (PID ' + process.pid + ')');
+server.listen(gatewayPort, config.host, () => {
+  log('Gateway escuchando en http://' + config.host + ':' + gatewayPort + ' (PID ' + process.pid + ')');
   // Precarga el cliente MCP y el estado de TIA sin bloquear el arranque HTTP.
   refreshTiaStatus(true).catch((e) => log('Precarga TIA: ' + (e.message || e)));
 });

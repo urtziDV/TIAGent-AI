@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,6 +27,8 @@ namespace TIAgentAI
         private bool _settingUi;
         private bool _assistantStarted;
         private bool _lastWasNewline;
+        private readonly StringBuilder _pendingAssistantText = new StringBuilder();
+        private System.Windows.Forms.Timer _textFlushTimer;
         private bool _closing;
         private bool _tiaConnected;
 
@@ -129,6 +132,13 @@ namespace TIAgentAI
 
             BuildUi();
             AddInLog.Write("ChatForm UI built");
+            _textFlushTimer = new System.Windows.Forms.Timer();
+            _textFlushTimer.Interval = 60;
+            _textFlushTimer.Tick += delegate
+            {
+                FlushAssistantText();
+                if (_pendingAssistantText.Length == 0 && _textFlushTimer != null) _textFlushTimer.Stop();
+            };
             AppendWelcome();
             UpdateUiState();
             Shown += delegate
@@ -732,6 +742,7 @@ namespace TIAgentAI
                 }
                 if (!_closing)
                 {
+                    FlushAssistantText();
                     SetBusy(false);
                     SetStatus("Listo.");
                 }
@@ -827,14 +838,61 @@ namespace TIAgentAI
             }
             else if (type == "done")
             {
+                FlushAssistantText();
                 SetStatus("Listo.");
             }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern int GetScrollPos(IntPtr hWnd, int nBar);
+        [DllImport("user32.dll")]
+        private static extern bool GetScrollRange(IntPtr hWnd, int nBar, out int lpMinPos, out int lpMaxPos);
+        private const int SbVert = 1;
+
+        private bool IsTranscriptAtBottom()
+        {
+            try
+            {
+                if (_transcript == null || _transcript.IsDisposed) return true;
+                int min;
+                int max;
+                if (!GetScrollRange(_transcript.Handle, SbVert, out min, out max)) return true;
+                int pos = GetScrollPos(_transcript.Handle, SbVert);
+                return pos >= max - 1;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private void ScrollTranscriptToEnd()
+        {
+            if (_closing || _transcript == null || _transcript.IsDisposed) return;
+            try
+            {
+                _transcript.SelectionStart = _transcript.TextLength;
+                _transcript.SelectionLength = 0;
+                _transcript.ScrollToCaret();
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+
+        private void FlushAssistantText()
+        {
+            if (_pendingAssistantText.Length == 0) return;
+            bool follow = IsTranscriptAtBottom();
+            string chunk = _pendingAssistantText.ToString();
+            _pendingAssistantText.Length = 0;
+            AppendRich(chunk, _textColor, _baseFont);
+            if (follow) ScrollTranscriptToEnd();
         }
 
         private void AppendWelcome()
         {
             AppendRich("TIAgent AI", _roleColor, new Font("Segoe UI", 14f, FontStyle.Bold));
-            AppendRich("\nAgente IA para TIA Portal V21 con DeepSeek, Claude y Gemini.\n", _muted, _baseFont);
+            AppendRich("\nAgente IA para TIA Portal " + TiaBuildInfo.DisplayVersion + " con DeepSeek, Claude, OpenAI y Gemini.\n", _muted, _baseFont);
             AppendRich("Pregúntame por el proyecto abierto. La escritura está desactivada hasta que marques «Permitir cambios»; cada modificación pedirá confirmación.\n", _muted, _baseFont);
             _lastWasNewline = true;
         }
@@ -853,7 +911,6 @@ namespace TIAgentAI
                 _transcript.SelectionColor = _transcript.ForeColor;
                 _transcript.SelectionFont = _baseFont;
                 _lastWasNewline = text[text.Length - 1] == '\n';
-                _transcript.ScrollToCaret();
             }
             catch (ObjectDisposedException) { }
             catch (InvalidOperationException) { }
@@ -868,9 +925,12 @@ namespace TIAgentAI
 
         private void AppendUser(string text)
         {
+            FlushAssistantText();
+            bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             AppendRich("Tú\n", _roleColor, _boldFont);
             AppendRich(text + "\n", _textColor, _baseFont);
+            if (follow) ScrollTranscriptToEnd();
         }
 
         private void AppendAssistantDelta(string delta)
@@ -878,34 +938,47 @@ namespace TIAgentAI
             if (string.IsNullOrEmpty(delta)) return;
             if (!_assistantStarted)
             {
+                FlushAssistantText();
+                bool follow = IsTranscriptAtBottom();
                 EnsureBlankLine();
                 AppendRich("TIAgent AI\n", _roleColor, _boldFont);
                 _assistantStarted = true;
+                if (follow) ScrollTranscriptToEnd();
             }
-            AppendRich(delta, _textColor, _baseFont);
+            _pendingAssistantText.Append(delta);
+            if (_textFlushTimer != null && !_textFlushTimer.Enabled) _textFlushTimer.Start();
         }
 
         private void AppendToolCall(string name, string argsJson)
         {
+            FlushAssistantText();
+            bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             string a = argsJson ?? "";
             if (a.Length > 700) a = a.Substring(0, 700) + "…";
             AppendRich("▸ " + name + (a.Length > 0 ? " " + a : "") + "\n", _muted, _monoFont);
+            if (follow) ScrollTranscriptToEnd();
         }
 
         private void AppendToolResult(string name, string summary, bool ok)
         {
+            FlushAssistantText();
+            bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             string s = summary ?? "";
             if (s.Length > 700) s = s.Substring(0, 700) + "…";
             AppendRich((ok ? "✓ " : "✗ ") + name + (s.Length > 0 ? ": " + s : "") + "\n", ok ? _okColor : _errColor, _monoFont);
+            if (follow) ScrollTranscriptToEnd();
         }
 
         private void AppendError(string message)
         {
             if (_closing) return;
+            FlushAssistantText();
+            bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             AppendRich("Error: " + message + "\n", _errColor, _baseFont);
+            if (follow) ScrollTranscriptToEnd();
             AddInLog.Write("Error mostrado: " + message);
         }
 
@@ -940,6 +1013,8 @@ namespace TIAgentAI
             try
             {
                 await _gateway.PostResetAsync();
+                if (_textFlushTimer != null) _textFlushTimer.Stop();
+                _pendingAssistantText.Length = 0;
                 _transcript.Clear();
                 _lastWasNewline = false;
                 _assistantStarted = false;
@@ -975,6 +1050,7 @@ namespace TIAgentAI
         private void OnFormClosing(object sender, FormClosingEventArgs e)
         {
             _closing = true;
+            try { if (_textFlushTimer != null) _textFlushTimer.Stop(); } catch { }
             try { if (_cts != null) _cts.Cancel(); } catch { }
             try { if (_chatResponse != null) _chatResponse.Dispose(); } catch { }
         }

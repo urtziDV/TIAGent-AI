@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -132,7 +132,7 @@ namespace TIAgentAI
         public static AddInBootstrap Load()
         {
             AddInBootstrap b = new AddInBootstrap();
-            b.Port = 47821;
+            b.Port = TiaBuildInfo.DefaultPort;
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             b.GatewayDir = Path.Combine(Path.Combine(local, "TIAgentAI"), "gateway");
@@ -146,7 +146,17 @@ namespace TIAgentAI
                     Dictionary<string, object> root = JsonUtil.ParseObject(File.ReadAllText(b.ConfigFile, Encoding.UTF8));
                     if (root != null)
                     {
-                        b.Port = JsonUtil.Int(root, "port", b.Port);
+                        int configuredPort = JsonUtil.Int(root, "port", b.Port);
+                        b.Port = configuredPort;
+                        Dictionary<string, object> ports = JsonUtil.AsDict(root.ContainsKey("portsByTiaVersion") ? root["portsByTiaVersion"] : null);
+                        if (ports != null && ports.ContainsKey(TiaBuildInfo.MajorVersion))
+                        {
+                            b.Port = JsonUtil.Int(ports, TiaBuildInfo.MajorVersion, configuredPort);
+                        }
+                        else if (TiaBuildInfo.MajorVersion != "21")
+                        {
+                            b.Port = TiaBuildInfo.DefaultPort;
+                        }
                         Dictionary<string, object> addin = JsonUtil.AsDict(root.ContainsKey("addin") ? root["addin"] : null);
                         if (addin != null)
                         {
@@ -229,6 +239,8 @@ namespace TIAgentAI
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
                 psi.WindowStyle = ProcessWindowStyle.Hidden;
+                psi.EnvironmentVariables["TIAGENT_AI_TIA_VERSION"] = TiaBuildInfo.MajorVersion;
+                psi.EnvironmentVariables["TIAGENT_AI_PORT"] = cfg.Port.ToString(CultureInfo.InvariantCulture);
                 AddInLog.Write("GatewayLauncher: Process.Start " + cfg.NodePath + " \"" + server + "\" cwd=" + cfg.GatewayDir);
                 Process p = Process.Start(psi);
                 bool ok = p != null;

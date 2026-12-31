@@ -1,6 +1,8 @@
 {
   "port": 47821,
   "host": "127.0.0.1",
+  "tiaVersion": "21",
+  "portsByTiaVersion": { "19": 47831, "20": 47832, "21": 47821 },
   "defaultProvider": "deepseek",
   "providers": {
     "deepseek": {
@@ -21,6 +23,15 @@
       "maxTokens": 4096,
       "extraHeaders": {}
     },
+    "openai": {
+      "label": "OpenAI",
+      "baseUrl": "https://api.openai.com/v1",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "models": ["gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini"],
+      "defaultModel": "gpt-4.1",
+      "maxTokens": 4096,
+      "extraHeaders": {}
+    },
     "google": {
       "label": "Gemini",
       "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -35,6 +46,23 @@
     "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
     "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
     "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
+  },
+  "tiaMcpVersions": {
+    "19": {
+      "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v19\\TiaMcpServer.exe",
+      "args": ["--tia-major-version", "19", "--profile", "full", "--allow-write"],
+      "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v19"
+    },
+    "20": {
+      "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v20\\TiaMcpServer.exe",
+      "args": ["--tia-major-version", "20", "--profile", "full", "--allow-write"],
+      "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v20"
+    },
+    "21": {
+      "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
+      "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
+      "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
+    }
   },
   "maxToolIterations": 24,
   "maxToolResultChars": 20000

@@ -16,6 +16,8 @@ const TIA_MCP_DEFAULT = process.env.TIAGENT_AI_TIA_MCP || '';
 const DEFAULT_CONFIG = {
   port: 47821,
   host: '127.0.0.1',
+  tiaVersion: '21',
+  portsByTiaVersion: { '19': 47831, '20': 47832, '21': 47821 },
   defaultProvider: 'deepseek',
   providers: {
     deepseek: {
@@ -36,6 +38,15 @@ const DEFAULT_CONFIG = {
       maxTokens: 4096,
       extraHeaders: {},
     },
+    openai: {
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      apiKeyEnv: 'OPENAI_API_KEY',
+      models: ['gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'gpt-4o-mini'],
+      defaultModel: 'gpt-4.1',
+      maxTokens: 4096,
+      extraHeaders: {},
+    },
     google: {
       label: 'Gemini',
       baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
@@ -46,10 +57,29 @@ const DEFAULT_CONFIG = {
       extraHeaders: {},
     },
   },
+  // Compatibilidad hacia atrás: motor MCP por defecto (V21 si no se indica otra cosa).
   tiaMcp: {
     exe: TIA_MCP_DEFAULT,
     args: ['--tia-major-version', '21', '--profile', 'full', '--allow-write'],
     cwd: TIA_MCP_DEFAULT ? path.dirname(TIA_MCP_DEFAULT) : '',
+  },
+  // Motor MCP por versión de TIA Portal. El instalador rellena las rutas disponibles.
+  tiaMcpVersions: {
+    '19': {
+      exe: '',
+      args: ['--tia-major-version', '19', '--profile', 'full', '--allow-write'],
+      cwd: '',
+    },
+    '20': {
+      exe: '',
+      args: ['--tia-major-version', '20', '--profile', 'full', '--allow-write'],
+      cwd: '',
+    },
+    '21': {
+      exe: TIA_MCP_DEFAULT,
+      args: ['--tia-major-version', '21', '--profile', 'full', '--allow-write'],
+      cwd: TIA_MCP_DEFAULT ? path.dirname(TIA_MCP_DEFAULT) : '',
+    },
   },
   maxToolIterations: 24,
   maxToolResultChars: 20000,
@@ -59,7 +89,6 @@ const DEFAULT_CONFIG = {
     nodePath: 'C:\\Program Files\\nodejs\\node.exe',
   },
 };
-
 function isObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -29,6 +29,9 @@ namespace TIAgentAI
 
         protected override void BuildContextMenuItems(ContextMenuAddInRoot addInRoot)
         {
+#if TIA_V19
+            addInRoot.Items.AddActionItem<IEngineeringObject>("Abrir TIAgent AI...", OnOpen);
+#else
             Icon icon = LoadIcon();
             if (icon != null)
             {
@@ -38,6 +41,7 @@ namespace TIAgentAI
             {
                 addInRoot.Items.AddActionItem<IEngineeringObject>("Abrir TIAgent AI...", OnOpen);
             }
+#endif
         }
 
         private static Icon LoadIcon()
@@ -66,7 +70,7 @@ namespace TIAgentAI
             catch (Exception ex)
             {
                 AddInLog.Write("Open error: " + ex);
-                MessageBox.Show(
+                System.Windows.Forms.MessageBox.Show(
                     "No se pudo abrir TIAgent AI: " + ex.Message +
                     "\n\nConsulta el log en %LOCALAPPDATA%\\TIAgentAI\\logs\\addin.log.",
                     "TIAgent AI",

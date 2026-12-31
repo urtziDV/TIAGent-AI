@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.3.0** · TIA Portal V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.4.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -14,22 +14,35 @@ TIAgent AI añade **TIAgent AI** al menú contextual del árbol de proyecto de T
 - generar o modificar bloques SCL/LAD/DB, tags, UDTs y fuentes externas;
 - compilar y diagnosticar;
 - guardar el proyecto;
-- trabajar con DeepSeek, Claude o Gemini, cambiando de proveedor y modelo.
+- trabajar con **DeepSeek, Claude, OpenAI o Gemini**, cambiando de proveedor y modelo.
 
 Por defecto el agente está en **solo lectura**. Para que escriba hay que marcar «Permitir cambios en el proyecto (con confirmación)» y aprobar cada herramienta de escritura en un diálogo.
 
 <p align="center"><img src="screenshots/tia-chat.png" alt="Ventana de TIAgent AI" width="760"></p>
 
-*Ventana del Add-In. En la captura el nombre del proyecto aparece enmascarado.*
+*Ventana del Add-In con TIA Portal V21 conectado y el nombre del proyecto enmascarado.*
 
 ## 2. Requisitos
 
-- **TIA Portal V21** abierto con un **proyecto** (y en vista de proyecto).
+- **TIA Portal V19, V20 o V21** abierto con un **proyecto** y en la vista de proyecto.
 - Windows 10/11.
 - **Node.js 18+** (probado con 25.8.1). El gateway no necesita `npm install`.
-- **TIA Portal Openness MCP** (servidor `TiaMcpServer.exe`): dependencia externa, por ejemplo [urtziDV/TIA_Portal_Openness_MCP](https://github.com/urtziDV/TIA_Portal_Openness_MCP). No se incluye en este repositorio.
-- Una clave API del proveedor que vayas a usar (DeepSeek, Anthropic o Google) o variables de entorno equivalentes.
-- Solo si vas a compilar el Add-In: TIA Portal V21 instalado con su Public API (`...\Portal V21\PublicAPI\V21\net48`).
+- **TIA Portal Openness MCP** con el runtime de la versión que vayas a usar (`TiaMcpServer.exe`), por ejemplo [urtziDV/TIA_Portal_Openness_MCP](https://github.com/urtziDV/TIA_Portal_Openness_MCP). No se incluye en este repositorio.
+- Una clave API del proveedor que vayas a usar (DeepSeek, Anthropic, OpenAI o Google) o su variable de entorno.
+- Solo si vas a compilar el Add-In: TIA Portal de esa versión con su SDK de Add-In:
+  - V19: `Portal V19\PublicAPI\V19.AddIn` (API monolítica).
+  - V20: `Portal V20\PublicAPI\V20.AddIn`.
+  - V21: `Portal V21\PublicAPI\V21\net48`.
+
+### 2.1. Estado de compatibilidad
+
+| Versión | Paquete | Icono en menú | Estado |
+|---|---|---|---|
+| V19 | `addin\dist\v19\TIAgentAI.AddIn.addin` | No | Compilado/publicado con SDK V19; ventana validada. |
+| V20 | Se genera con `build.ps1 -TiaVersion 20` | Sí | Preparado; requiere TIA V20 + SDK, no incluido precompilado. |
+| V21 | `addin\dist\v21\TIAgentAI.AddIn.addin` | Sí | Compilado/publicado; ventana y gateway probados con TIA V21 real. |
+
+El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye desde sus fuentes en un equipo con TIA V20.
 
 ## 3. Instalación
 
@@ -38,37 +51,40 @@ Por defecto el agente está en **solo lectura**. Para que escriba hay que marcar
 Desde una terminal de PowerShell, en la carpeta del repositorio:
 
 ```powershell
-.\install.ps1 -TiaMcpExe "C:\ruta\a\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
+.\install.ps1 -TiaMcpRoot "C:\ruta\a\TIA_Portal_Openness_MCP"
 ```
 
 El script:
 
-1. Compila y publica el Add-In y copia `TIAgentAI.AddIn.addin` a `%APPDATA%\Siemens\Automation\Portal V21\UserAddIns`.
+1. Detecta las versiones de TIA instaladas y, para cada una con SDK disponible, compila/publica el Add-In y lo copia a `%APPDATA%\Siemens\Automation\Portal V<versión>\UserAddIns\TIAgentAI.AddIn.addin`.
 2. Copia el gateway a `%LOCALAPPDATA%\TIAgentAI\gateway`.
-3. Crea `%APPDATA%\TIAgentAI\config.json` si no existe.
-4. Escribe en el config la ruta del servidor MCP (`tiaMcp.exe`) y su carpeta (`tiaMcp.cwd`).
-5. Elimina el antiguo paquete de prueba `TiaAgente.AddIn.addin`, si existe.
+3. Crea o actualiza `%APPDATA%\TIAgentAI\config.json` conservando las claves existentes.
+4. Rellena `tiaMcpVersions["19"|"20"|"21"]` con los runtimes que encuentre bajo `runtime\v19`, `runtime\v20`, `runtime\v21`.
+5. Añade `portsByTiaVersion`, `tiaVersion` y los proveedores por defecto (incluido OpenAI).
 
-El Add-In se compila con el `csc.exe` de .NET Framework y el Publisher de Siemens. El script de compilación usa una ruta local (`%LOCALAPPDATA%\TIAgentAI\addin-build`) porque el Publisher de Siemens no carga ensamblados desde ubicaciones de red/Internet.
+El Add-In se compila con el `csc.exe` de .NET Framework y el Publisher de Siemens. El build usa una ruta local (`%LOCALAPPDATA%\TIAgentAI\addin-build\v<versión>`) porque el Publisher no carga ensamblados desde ubicaciones de red/Internet.
+
+Si TIA V20 no está instalado, el instalador omite su paquete. Para añadirlo después, instala TIA V20 y su SDK, abre el runtime V20 del MCP y vuelve a ejecutar el instalador.
+
+El parámetro `-TiaMcpExe "C:\...\runtime\v21\TiaMcpServer.exe"` sigue funcionando para configurar una sola versión. `-TiaMcpRoot` es el recomendado.
 
 Si TIA Portal estaba abierto, **ciérralo antes de instalar o actualizar el Add-In**.
 
 ### 3.2. Instalación manual
 
-1. Copia `addin\TIAgentAI.AddIn.addin` a:
+1. Copia el paquete de tu versión:
    ```text
-   %APPDATA%\Siemens\Automation\Portal V21\UserAddIns
+   addin\dist\v21\TIAgentAI.AddIn.addin  ->  %APPDATA%\Siemens\Automation\Portal V21\UserAddIns
+   addin\dist\v19\TIAgentAI.AddIn.addin  ->  %APPDATA%\Siemens\Automation\Portal V19\UserAddIns
    ```
-2. Copia la carpeta `gateway\` a:
-   ```text
-   %LOCALAPPDATA%\TIAgentAI\gateway
-   ```
-   y ejecuta una vez la creación de la configuración:
+   Para V20, genera el paquete antes con `.\build.ps1 -TiaVersion 20`.
+2. Copia la carpeta `gateway\` a `%LOCALAPPDATA%\TIAgentAI\gateway`.
+3. Configura el motor MCP de tu versión:
    ```powershell
    cd "$env:LOCALAPPDATA\TIAgentAI\gateway"
-   node -e "const c=require('./lib/config'); console.log(c.loadConfig().tiaMcp)"
+   node scripts\install-config.js "C:\ruta\a\TIA_Portal_Openness_MCP"
    ```
-3. Edita `%APPDATA%\TIAgentAI\config.json` y rellena `tiaMcp.exe` y `tiaMcp.cwd` con la ruta de tu servidor TIA Portal Openness MCP. Ejemplo: [../gateway/config.example.json](../gateway/config.example.json).
+   Alternativamente, edita `tiaMcpVersions` en `%APPDATA%\TIAgentAI\config.json`; ejemplo en [../gateway/config.example.json](../gateway/config.example.json).
 
 ### 3.3. Activación en TIA Portal
 
@@ -76,13 +92,13 @@ Si TIA Portal estaba abierto, **ciérralo antes de instalar o actualizar el Add-
 2. Abre **primero el proyecto** y entra en la vista de proyecto.
 3. Abre la tarjeta **Add-Ins → User Add-Ins**.
 4. Si `TIAgentAI.AddIn.addin` aparece desactivado, activa su estado (check verde). Si TIA solicita reiniciar, reinicia.
-5. TIA mostrará un aviso de confianza porque el Add-In no está firmado. Es normal en esta versión; instálalo solo desde una fuente que controles.
+5. TIA mostrará un aviso de confianza porque el Add-In no está firmado; instálalo solo desde una fuente que controles.
 
 | Tarjeta Add-Ins | Menú contextual |
 |---|---|
 | <img src="screenshots/tia-addins-card.png" alt="Tarjeta Add-Ins" width="260"> | <img src="screenshots/tia-menu.png" alt="Menú contextual" width="230"> |
 
-El nombre de usuario de la ruta ha sido enmascarado en la captura.
+En V19 el menú contextual no muestra icono (la API de iconos existe desde V20). El icono sí aparece en la ventana del Add-In.
 
 ## 4. Primer uso
 
@@ -97,13 +113,11 @@ El nombre de usuario de la ruta ha sido enmascarado en la captura.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
 6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
 
-<p align="center"><img src="screenshots/tia-chat.png" alt="Ventana de TIAgent AI" width="760"></p>
-
 ### 4.1. Configurar proveedor y clave
 
 En **Configurar claves**:
 
-- **Proveedor**: DeepSeek, Claude o Gemini.
+- **Proveedor**: DeepSeek, Claude, OpenAI o Gemini.
 - **Clave API**: se guarda en el gateway. El campo está oculto; déjalo vacío para conservar la clave actual.
 - **Borrar la clave guardada**: elimina la clave de ese proveedor.
 - **Base URL**: endpoint compatible con OpenAI. Normalmente no hace falta cambiarla.
@@ -113,12 +127,15 @@ En **Configurar claves**:
 La clave se guarda en `%APPDATA%\TIAgentAI\config.json` en texto plano si la introduces desde la interfaz. Para equipos compartidos es preferible usar variables de entorno:
 
 ```powershell
-setx DEEPSEEK_API_KEY "sk-..."
-setx ANTHROPIC_API_KEY  "sk-ant-..."
-setx GEMINI_API_KEY     "AIza..."
+setx DEEPSEEK_API_KEY  "sk-..."
+setx ANTHROPIC_API_KEY "sk-ant-..."
+setx OPENAI_API_KEY    "sk-..."
+setx GEMINI_API_KEY    "AIza..."
 ```
 
-El gateway busca `apiKey` en el config y, si no existe, la variable indicada en `apiKeyEnv` (por defecto `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`).
+El gateway busca `apiKey` en el config y, si no existe, la variable indicada en `apiKeyEnv` (`DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`).
+
+OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` y `gpt-4o-mini`. Los modelos de razonamiento que exigen `max_completion_tokens` no están soportados por la configuración actual, que envía `max_tokens`; usa la familia GPT-4.1/4o o adapta el gateway.
 
 ### 4.2. Solo lectura y escritura
 
@@ -134,40 +151,69 @@ El gateway busca `apiKey` en el config y, si no existe, la variable indicada en 
 - **Nuevo chat** limpia la conversación y el historial del gateway; no cambia el proyecto.
 - **↻** vuelve a leer la configuración y el estado de TIA.
 - **Listo.** indica que la petición ha terminado.
-- El transcript usa texto coloreado: peticiones, cabeceras `TIAgent AI`, llamadas a herramientas y errores.
+- El transcript usa texto coloreado: peticiones, cabeceras `TIAgent AI`, llamadas a herramientas y errores. El texto en streaming se vuelca por lotes para evitar saltos del scroll.
 - Si cierras la ventana durante una petición, el gateway cancela la conexión. Al reabrir el Add-In se crea una ventana nueva; el historial del gateway se conserva hasta que pulses **Nuevo chat**.
 
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
 |---|---|
-| Add-In instalado | `%APPDATA%\Siemens\Automation\Portal V21\UserAddIns\TIAgentAI.AddIn.addin` |
+| Add-In instalado | `%APPDATA%\Siemens\Automation\Portal V<versión>\UserAddIns\TIAgentAI.AddIn.addin` |
 | Gateway instalado | `%LOCALAPPDATA%\TIAgentAI\gateway` |
 | Configuración del gateway | `%APPDATA%\TIAgentAI\config.json` |
 | Logs | `%LOCALAPPDATA%\TIAgentAI\logs` (`addin.log`, `gateway.log`, `gateway.err.log`, `tia-mcp.log`) |
-| Paquete compilado del repositorio | `addin\TIAgentAI.AddIn.addin` |
+| Paquetes del repositorio | `addin\dist\v19\...`, `addin\dist\v21\...` (V20 se genera) |
 
-El gateway escucha en **127.0.0.1:47821** (configurable en `port`). No lo publiques fuera del equipo.
+El gateway escucha solo en `127.0.0.1`. Puertos por defecto:
 
-### 5.1. Ruta del TIA Portal Openness MCP
+| TIA Portal | Puerto |
+|---|---|
+| V21 | 47821 |
+| V19 | 47831 |
+| V20 | 47832 |
 
-Edita `tiaMcp` en `%APPDATA%\TIAgentAI\config.json`:
+El Add-In compilado para una versión arranca su gateway en el puerto correspondiente y le pasa la versión. Así pueden convivir instancias de V19 y V21; las claves y proveedores se comparten en el mismo `config.json`.
+
+### 5.1. Motores TIA Portal Openness MCP
+
+El gateway usa `tiaMcpVersions`:
 
 ```json
-"tiaMcp": {
-  "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
-  "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
-  "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
+"tiaVersion": "21",
+"portsByTiaVersion": { "19": 47831, "20": 47832, "21": 47821 },
+"tiaMcpVersions": {
+  "19": {
+    "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v19\\TiaMcpServer.exe",
+    "args": ["--tia-major-version", "19", "--profile", "full", "--allow-write"],
+    "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v19"
+  },
+  "20": {
+    "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v20\\TiaMcpServer.exe",
+    "args": ["--tia-major-version", "20", "--profile", "full", "--allow-write"],
+    "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v20"
+  },
+  "21": {
+    "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
+    "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
+    "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
+  }
 }
 ```
 
-O vuelve a ejecutar:
+`tiaMcp` es el objeto antiguo equivalente a V21 y se mantiene por compatibilidad. Al arrancar, el gateway elige la entrada de la versión activa (`TIAGENT_AI_TIA_VERSION` si el Add-In la pasa; si no, `tiaVersion`).
+
+Para volver a rellenar las rutas:
 
 ```powershell
-.\install.ps1 -SkipBuild -TiaMcpExe "C:\ruta\a\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
+.\install.ps1 -SkipBuild -TiaMcpRoot "C:\ruta\a\TIA_Portal_Openness_MCP"
 ```
 
-Al crear el config también se puede usar la variable `TIAGENT_AI_TIA_MCP`, pero si el config ya tiene `tiaMcp.exe` vacío, actualízalo explícitamente.
+o:
+
+```powershell
+cd "$env:LOCALAPPDATA\TIAgentAI\gateway"
+node scripts\install-config.js "C:\ruta\a\TIA_Portal_Openness_MCP"
+```
 
 ### 5.2. Proveedores y modelos
 
@@ -177,6 +223,7 @@ Endpoints usados:
 
 - DeepSeek: `https://api.deepseek.com`
 - Claude/Anthropic: `https://api.anthropic.com/v1` (capa compatible con OpenAI)
+- OpenAI: `https://api.openai.com/v1`
 - Gemini: `https://generativelanguage.googleapis.com/v1beta/openai`
 
 ## 6. Seguridad y privacidad
@@ -187,44 +234,46 @@ Endpoints usados:
 - Las peticiones y los resultados de herramientas se envían al proveedor del modelo. Revisa qué información es aceptable enviar.
 - La ventana se ejecuta en un hilo STA propio dentro del proceso de Add-In de TIA; no bloquea la interfaz principal de TIA.
 - El Add-In no está firmado. La tarjeta Add-Ins muestra «Unsigned» y TIA pide confianza.
+- Las herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, HMI y release están excluidas.
 
 ## 7. Solución de problemas
 
 ### No aparece el menú TIAgent AI
 
 - Comprueba que el Add-In está **activo** (check verde) en la tarjeta **Add-Ins → User Add-Ins**.
+- Verifica que instalaste el paquete de **tu versión** de TIA: `Portal V<versión>\UserAddIns`.
 - Cierra y abre TIA; a veces la tarjeta necesita un reinicio tras copiar el paquete.
 - Confirma que estás en el **árbol del proyecto** y no en la página Start.
-- Comprueba que instalaste el paquete en la carpeta `UserAddIns` correcta de V21.
 
 ### La ventana no conecta con TIA
 
-- **Abre el proyecto antes de usar el Add-In.** Si estás en la página Start, el MCP puede no tener proyecto o crear un proyecto vacío `Project1`. En ese caso, ciérralo sin guardar y abre primero el proyecto de ejemplo/de trabajo.
-- Comprueba la ruta de `tiaMcp.exe` y que el archivo exista.
-- Revisa `%LOCALAPPDATA%\TIAgentAI\logs\gateway.log` y `tia-mcp.log`.
+- **Abre el proyecto antes de usar el Add-In.** Si estás en la página Start, el MCP puede no tener proyecto o crear un proyecto vacío `Project1`. En ese caso, ciérralo sin guardar y abre primero el proyecto de trabajo.
+- Comprueba que existe el runtime MCP de tu versión en `tiaMcpVersions["<versión>"]` y que el archivo `TiaMcpServer.exe` existe.
+- Revisa `%LOCALAPPDATA%\TIAgentAI\logs\gateway.log` y `tia-mcp.log`; el gateway registra la versión activa y el motor elegido.
 - Prueba el servidor TIA MCP por separado si lo tienes instalado.
 
-### No arranca el gateway
+### No arranca el gateway o el Add-In conecta con el gateway equivocado
 
 - Comprueba Node.js:
   ```powershell
   & "C:\Program Files\nodejs\node.exe" --version
   ```
 - La ventana muestra «Gateway no disponible» si no encuentra `node.exe` o `%LOCALAPPDATA%\TIAgentAI\gateway\server.js`.
-- Comprueba que el puerto 47821 no esté ocupado. El puerto se cambia en el config y en la ventana no hay un campo para ello.
+- Revisa que el puerto de tu versión esté libre: 47821 (V21), 47831 (V19), 47832 (V20). Los puertos se cambian en `portsByTiaVersion`.
 - Revisa `addin.log` y `gateway.err.log`.
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.3.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.4.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
-- Revisa el log `addin.log`; desde 0.3.0 registra el arranque de la ventana y del gateway.
+- Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 
 ### Error de clave o de modelo
 
 - Abre **Configurar claves**; el campo de estado indica si hay clave.
 - Si cambiaste de modelo, selecciona uno de la lista o escribe el identificador correcto.
 - Revisa el mensaje de error del proveedor en el transcript.
+- En OpenAI, comprueba que el modelo elegido admite `max_tokens`; si es un modelo de razonamiento que exige `max_completion_tokens`, usa GPT-4.1/4o o adapta el gateway.
 
 ### Aprobaciones
 
@@ -234,34 +283,51 @@ Endpoints usados:
 
 ### El Publisher falla al compilar
 
-- El Publisher de Siemens debe cargar el DLL desde una ruta **local**; `build.ps1` ya usa `%LOCALAPPDATA%\TIAgentAI\addin-build`.
-- Comprueba que TIA Portal V21 está instalado y que `PublicAPI\V21\net48` contiene los ensamblados de Add-In.
+- El Publisher de Siemens debe cargar el DLL desde una ruta **local**; `build.ps1` ya usa `%LOCALAPPDATA%\TIAgentAI\addin-build\v<versión>`.
+- Comprueba que está instalado el SDK de la versión:
+  - V19: `Portal V19\PublicAPI\V19.AddIn`.
+  - V20: `Portal V20\PublicAPI\V20.AddIn`.
+  - V21: `Portal V21\PublicAPI\V21\net48`.
+- En V19, compila solo contra el SDK `V19.AddIn`; referenciar además `Siemens.Engineering.dll` duplica `IEngineeringObject`.
 - No ejecutes el Publisher directamente desde una carpeta de red o una zona marcada como Internet.
+
+### No hay paquete V20
+
+- Este repositorio incluye paquetes precompilados V19 y V21. V20 se genera en un equipo con TIA Portal V20 y su SDK: `.\build.ps1 -TiaVersion 20 -Install`.
+- El runtime MCP V20 también debe existir; constrúyelo desde el proyecto `TIA_Portal_Openness_MCP` con TIA V20 instalado.
 
 ## 8. Desinstalación
 
 1. Cierra TIA Portal.
-2. Elimina `%APPDATA%\Siemens\Automation\Portal V21\UserAddIns\TIAgentAI.AddIn.addin`.
-3. Opcionalmente elimina `%LOCALAPPDATA%\TIAgentAI\gateway`.
-4. Si quieres conservar claves y configuración, guarda `%APPDATA%\TIAgentAI\config.json`; para borrar todo, elimina también `%APPDATA%\TIAgentAI` y `%LOCALAPPDATA%\TIAgentAI`.
-5. Si el gateway sigue arrancado, cierra su proceso Node o llama a `POST http://127.0.0.1:47821/api/shutdown` antes de borrar la carpeta.
+2. Elimina el paquete de cada versión instalada:
+   ```text
+   %APPDATA%\Siemens\Automation\Portal V19\UserAddIns\TIAgentAI.AddIn.addin
+   %APPDATA%\Siemens\Automation\Portal V20\UserAddIns\TIAgentAI.AddIn.addin
+   %APPDATA%\Siemens\Automation\Portal V21\UserAddIns\TIAgentAI.AddIn.addin
+   ```
+3. Si quieres conservar claves y configuración, guarda `%APPDATA%\TIAgentAI\config.json`; para borrar todo, elimina también `%APPDATA%\TIAgentAI` y `%LOCALAPPDATA%\TIAgentAI`.
+4. Si el gateway sigue arrancado, cierra su proceso Node o llama a `POST http://127.0.0.1:<puerto>/api/shutdown` antes de borrar la carpeta. El puerto es 47821, 47831 o 47832 según la versión.
 
 ## 9. Desarrollo y compilación
 
 ```powershell
 # Compilar y publicar el Add-In sin instalar
 cd addin
-.\build.ps1
+.\build.ps1 -TiaVersion 21
+.\build.ps1 -TiaVersion 19
 
-# Compilar, publicar e instalar
-.\build.ps1 -Install
+# Compilar, publicar e instalar en su UserAddIns
+.\build.ps1 -TiaVersion 21 -Install
+
+# V20 en un equipo con TIA V20 y su SDK
+.\build.ps1 -TiaVersion 20
 
 # Pruebas del gateway con LLM simulado y TIA real
 cd ..\test
 .\run-integration.ps1 -TiaMcpExe "C:\ruta\a\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
 ```
 
-El repositorio incluye las fuentes completas del Add-In y del gateway, el icono, los manuales y las capturas. La prueba de integración necesita TIA Portal abierto con un proyecto.
+El repositorio incluye las fuentes completas del Add-In y del gateway, el icono, los manifiestos V19/V20/V21, los paquetes V19/V21, los manuales y las capturas. La prueba de integración necesita TIA Portal abierto con un proyecto.
 
 ## 10. Licencia
 

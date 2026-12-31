@@ -1,8 +1,8 @@
-﻿{
+{
   "name": "tiagent-ai-gateway",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Gateway local multi-proveedor (DeepSeek/Claude/Gemini) con herramientas del TIA Portal Openness MCP",
+  "description": "Gateway local multi-proveedor (DeepSeek/Claude/OpenAI/Gemini) para TIA Portal V19/V20/V21 con herramientas del TIA Portal Openness MCP",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

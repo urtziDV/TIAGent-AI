@@ -1,4 +1,34 @@
-﻿# Changelog / Cambios
+# Changelog / Cambios
+
+## 0.4.0 — 2026-12-31
+
+### Español
+
+- Proveedor **OpenAI** añadido (endpoint `https://api.openai.com/v1` y variable `OPENAI_API_KEY`), con modelos iniciales `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` y `gpt-4o-mini`.
+- Compatibilidad con **TIA Portal V19, V20 y V21**:
+  - Add-In compilable y empaquetable por versión, con manifiestos `PackageConfiguration.v19/v20/v21.xml`.
+  - V19 usa la API monolítica y no llama a la API de iconos de menú (solo disponible desde V20); V20/V21 usan icono.
+  - El Add-In pasa su versión al gateway; el gateway elige el motor de `tiaMcpVersions` y usa un puerto por versión (V21: 47821, V19: 47831, V20: 47832).
+  - Instalador multiversión que detecta las versiones instaladas, instala cada paquete y configura los motores MCP.
+  - Paquetes precompilados V19 y V21. El paquete V20 se genera con `build.ps1 -TiaVersion 20` en un equipo con TIA V20 y su SDK; no se incluye en este repositorio.
+- Nuevo configurador `gateway/scripts/install-config.js` para rellenar `tiaMcpVersions`, puertos y proveedores conservando las claves.
+- Corregido el **logo de la cabecera** del Add-In (carga del recurso PNG).
+- Corregido el **baile del scroll durante el streaming**: el texto SSE se acumula y se vuelca por lotes; el auto-scroll solo sigue el final si el usuario ya estaba al final.
+- Capturas actualizadas y README/manuales ES/EN revisados con el estado real de compatibilidad.
+
+### English
+
+- **OpenAI** provider added (`https://api.openai.com/v1`, `OPENAI_API_KEY`), with initial `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini` models.
+- **TIA Portal V19, V20 and V21** support:
+  - Per-version Add-In builds and `PackageConfiguration.v19/v20/v21.xml` manifests.
+  - V19 uses the monolithic API and does not call the context-menu icon API (available from V20); V20/V21 use the icon.
+  - The Add-In passes its version to the gateway; the gateway selects the engine from `tiaMcpVersions` and uses one port per version (V21: 47821, V19: 47831, V20: 47832).
+  - Multi-version installer that detects installed TIA versions, installs each package and configures the MCP engines.
+  - Prebuilt V19 and V21 packages. The V20 package is generated with `build.ps1 -TiaVersion 20` on a machine with TIA V20 and its SDK; it is not included in this repository.
+- New `gateway/scripts/install-config.js` helper to fill `tiaMcpVersions`, ports and providers while preserving keys.
+- Fixed the Add-In **header logo** (PNG resource loading).
+- Fixed the **scroll jumping during streaming**: SSE text is buffered and flushed in batches; auto-scroll follows the tail only when the user was already at the bottom.
+- Updated screenshots and revised ES/EN READMEs and manuals with the actual compatibility status.
 
 ## 0.3.0 — 2026-12-31
 

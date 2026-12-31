@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const crypto = require('crypto');
 const { apiKeyFor } = require('./config');
@@ -182,7 +182,7 @@ function buildSystemPrompt(session, tia) {
   const connected = Boolean(tia && tia.connected);
   const project = tia && tia.project ? tia.project : '';
   const lines = [];
-  lines.push('Eres TIAgent AI, un agente de automatización que trabaja DENTRO de Siemens TIA Portal V21, conectado por Openness mediante el servidor MCP "TIA Portal Openness MCP".');
+  lines.push('Eres TIAgent AI, un agente de automatización que trabaja DENTRO de Siemens TIA Portal (V19/V20/V21), conectado por Openness mediante el servidor MCP "TIA Portal Openness MCP".');
   lines.push('Ayudas al usuario con el proyecto que tiene abierto: consultar la configuración y el programa, crear o modificar bloques, tags y UDTs, compilar, diagnosticar y guardar.');
   lines.push('');
   lines.push('Estado actual:');
