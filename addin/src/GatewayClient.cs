@@ -58,6 +58,26 @@ namespace TIAgentAI
             return JsonUtil.ParseObject(body);
         }
 
+        public async Task<Dictionary<string, object>> GetGitInfoAsync()
+        {
+            HttpResponseMessage resp = await _http.GetAsync("api/git/info").ConfigureAwait(false);
+            string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) throw new Exception(ErrorMessage(resp, body));
+            return JsonUtil.ParseObject(body);
+        }
+
+        public async Task<Dictionary<string, object>> PostGitExportAsync(string softwarePath, string repoPath, string subdir, bool stage, bool commit, string message)
+        {
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["softwarePath"] = softwarePath ?? "";
+            body["repoPath"] = repoPath ?? "";
+            body["subdir"] = subdir ?? "";
+            body["stage"] = stage;
+            body["commit"] = commit;
+            body["message"] = message ?? "";
+            return await PostJsonAsync("api/git/export", body).ConfigureAwait(false);
+        }
+
         public async Task<Dictionary<string, object>> PostTemplatePreviewAsync(string id, Dictionary<string, object> parameters, string softwarePath)
         {
             Dictionary<string, object> body = new Dictionary<string, object>();

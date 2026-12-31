@@ -49,6 +49,7 @@ namespace TIAgentAI
         private Button _auditButton;
         private Button _documentButton;
         private Button _templateButton;
+        private Button _gitButton;
         private CheckBox _allowWriteCheck;
         private TextBox _input;
         private Label _statusLabel;
@@ -334,6 +335,11 @@ namespace TIAgentAI
             _templateButton.Location = new Point(450, 84);
             _templateButton.Click += async delegate { await OpenTemplatesAsync(); };
             header.Controls.Add(_templateButton);
+
+            _gitButton = MakeButton("Git", 80);
+            _gitButton.Location = new Point(560, 84);
+            _gitButton.Click += async delegate { await OpenGitAsync(); };
+            header.Controls.Add(_gitButton);
 
             _allowWriteCheck = new CheckBox();
             _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
@@ -702,6 +708,7 @@ namespace TIAgentAI
             if (_auditButton != null) _auditButton.Enabled = enabled;
             if (_documentButton != null) _documentButton.Enabled = enabled;
             if (_templateButton != null) _templateButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
+            if (_gitButton != null) _gitButton.Enabled = enabled && _tiaConnected;
         }
 
         private void SetStatus(string text)
@@ -1296,6 +1303,43 @@ namespace TIAgentAI
             {
                 AddInLog.Write("OpenTemplatesAsync error: " + ex);
                 AppendError("No se pudo abrir la biblioteca de plantillas: " + ex.Message);
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
+            }
+            if (!_closing) await RefreshStatusOnlyAsync();
+        }
+
+        private async Task OpenGitAsync()
+        {
+            if (_busy || !_uiReady) return;
+            if (!_tiaConnected)
+            {
+                MessageBox.Show(this, "No hay conexión con TIA Portal. Abre un proyecto y pulsa » para reintentar.",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            SetBusy(true);
+            try
+            {
+                using (GitForm form = new GitForm(_gateway))
+                {
+                    if (form.ShowDialog(this) == DialogResult.OK)
+                    {
+                        AppendReport("Git", form.ResultReport, form.ResultOk);
+                        SetStatus(form.ResultOk ? "Exportación Git completada." : "La exportación Git terminó con errores.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("OpenGitAsync error: " + ex);
+                AppendError("No se pudo abrir Git: " + ex.Message);
             }
             finally
             {

@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { execFileSync } = require('child_process');
 
 const PORT = parseInt(process.argv[2] || '47822', 10);
 const BASE = 'http://127.0.0.1:' + PORT;
@@ -191,6 +192,26 @@ async function scenario(name, opts) {
     } catch (e) {
       failures++;
       console.log('CHECK FALLIDOS: documentación: ' + (e.message || e));
+    }
+    console.log('\n=== Exportación Git ===');
+    try {
+      const gitRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'tiagent-git-it-'));
+      try {
+        execFileSync('git', ['init', '-q'], { cwd: gitRepo });
+        execFileSync('git', ['config', 'user.email', 'tiagent-test@example.invalid'], { cwd: gitRepo });
+        execFileSync('git', ['config', 'user.name', 'TIAgent Test'], { cwd: gitRepo });
+        const g1 = await post('/api/git/export', { softwarePath: 'PLC_1', repoPath: gitRepo, subdir: 'tia-export', stage: true, commit: true, message: 'Integration export' });
+        const g2 = await post('/api/git/export', { softwarePath: 'PLC_1', repoPath: gitRepo, subdir: 'tia-export', stage: true, commit: false, message: '' });
+        const gitOk = Boolean(g1 && g1.ok && g1.report && g1.report.fileCount > 0 && g1.report.commitHash && g2 && g2.ok && g2.report && !g2.report.diff && !g2.report.status);
+        console.log('git:', gitOk ? ('ok · ' + g1.report.fileCount + ' archivos · commit ' + g1.report.commitHash + ' · segunda pasada sin diff') : 'exportación o segunda pasada con cambios');
+        console.log(gitOk ? 'ESCENARIO OK' : 'CHECK FALLIDOS: la exportación Git no es estable');
+        if (!gitOk) failures++;
+      } finally {
+        try { fs.rmSync(gitRepo, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+      }
+    } catch (e) {
+      failures++;
+      console.log('CHECK FALLIDOS: Git: ' + (e.message || e));
     }
     await scenario('2. Escritura con aprobación: fichero SCL', { mode: 'write', message: 'crea un archivo scl de prueba', approve: true, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile', expectToolOk: true, verifyFile: scl, expectChange: true, expectPreview: true, rollbackFile: true });
     await scenario('3. Solo lectura: intento de guardar bloqueado', { mode: 'read', message: 'intenta guardar el proyecto', approve: true, expectTools: ['SaveProject'], expectBlocked: true, expectToolOk: false });

@@ -13,8 +13,9 @@ const { CheckpointManager, parseLoose } = require('./lib/checkpoints');
 const { auditProject } = require('./lib/audit');
 const { generateDocumentation } = require('./lib/documentation');
 const { metadata: templateMetadata, buildTemplatePlan, listSoftware } = require('./lib/templates');
+const { gitInfo, exportToGit } = require('./lib/gitExport');
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -204,6 +205,48 @@ async function handleApi(req, res, url) {
       const software = await listSoftware(tiaClient);
       return sendJson(res, 200, { ok: true, templates: templateMetadata(), software: software });
     } catch (e) {
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'GET' && pathname === '/api/git/info') {
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const info = await gitInfo(tiaClient);
+      return sendJson(res, 200, { ok: true, software: info.software, git: info.git });
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/git/export') {
+    let body;
+    try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de exportar a Git.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const result = await exportToGit(tiaClient, {
+        softwarePath: String((body && body.softwarePath) || ''),
+        repoPath: String((body && body.repoPath) || ''),
+        subdir: String((body && body.subdir) || 'tia-export'),
+        tiaVersion: activeTiaVersion,
+        stage: Boolean(body && body.stage),
+        commit: Boolean(body && body.commit),
+        message: String((body && body.message) || ''),
+      });
+      log('Exportación Git: ' + result.report.project + ' · ' + result.report.relativePath + ' · ok=' + result.ok + (result.report.commitHash ? ' · commit=' + result.report.commitHash : ''));
+      return sendJson(res, 200, { ok: result.ok, report: result.report });
+    } catch (e) {
+      log('Git export error: ' + (e.stack || e.message || e));
       return sendJson(res, 400, { ok: false, error: e.message || String(e) });
     } finally {
       session.busy = false;

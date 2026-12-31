@@ -1,5 +1,23 @@
 # Changelog / Cambios
 
+## 0.8.0 — 2026-12-31
+
+### Español
+
+- **Git y trazabilidad**: exportación del PLC a un repositorio con bloques `.s7dcl`/XML, tipos, tablas de etiquetas y manifest, diff contra HEAD, `git add` y commit opcional sin push.
+- Comprobación de carpeta gestionada por `manifest.json`, reemplazo completo para no dejar bloques obsoletos y commit limitado por pathspec a la carpeta exportada.
+- Nuevos endpoints `/api/git/info` y `/api/git/export`, y botón **Git** en el Add-In.
+- Prueba de integración Git con repositorio temporal: commit inicial y segunda exportación sin diff.
+- Siguen pendientes PLCSIM/HMI y los puntos 7–10 del roadmap.
+
+### English
+
+- **Git and traceability**: PLC export to a repository with `.s7dcl`/XML blocks, types, tag tables and a manifest, diff against HEAD, `git add` and an optional commit without push.
+- Managed-folder check via `manifest.json`, full replacement to avoid stale blocks, and a pathspec-limited commit that touches only the export folder.
+- New endpoints `/api/git/info` and `/api/git/export`, and a **Git** button in the Add-In.
+- Git integration test with a temporary repository: initial commit and a second export with no diff.
+- PLCSIM/HMI and roadmap items 7–10 are still pending.
+
 ## 0.7.0 — 2026-12-31
 
 ### Español

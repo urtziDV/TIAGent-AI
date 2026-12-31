@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.7.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.8.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.7.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.8.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -126,7 +126,7 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
    - **Nuevo chat** y **Configurar claves**;
    - la casilla **Permitir cambios en el proyecto (con confirmación)**;
    - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
-   - los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar** y **Plantillas**.
+   - los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas** y **Git**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
 6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
 
@@ -226,6 +226,16 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - No se sobrescriben bloques: el nombre y el número deben estar libres. Las plantillas son FB nuevos, sin DB de instancia automático. El PID es una implementación discreta sencilla sin anti-windup; las plantillas son puntos de partida y deben revisarse.
 
 <p align="center"><img src="screenshots/tia-templates.png" alt="Biblioteca de plantillas de bloques" width="560"></p>
+
+### 4.7. Git y trazabilidad
+
+- El botón **Git** está disponible con TIA Portal conectado y un proyecto abierto; no necesita el modo escritura porque no modifica el proyecto.
+- Indica el PLC, la carpeta del repositorio (o una subcarpeta suya), la subcarpeta de exportación (por defecto `tia-export`) y la opción **Preparar cambios (git add)**. Si marcas **Crear commit con el mensaje**, se prepara y confirma; nunca se hace push.
+- La exportación se guarda en `<repositorio>/<subcarpeta>/<proyecto>/<PLC>/` con `blocks/` (`.s7dcl`/`.s7res` en V20+ o XML en V19), `types/` (XML), `tagtables/` (XML) y `manifest.json`. La carpeta gestionada se reemplaza en cada exportación para eliminar archivos de bloques borrados.
+- Solo se exporta una carpeta gestionada por TIAgent AI: si la carpeta de destino existe sin `manifest.json` de TIAgent AI, se rechaza para no borrar archivos ajenos.
+- Después de exportar se muestra el estado, el resumen y el diff contra HEAD, y el resultado del `git add`/commit. El commit usa un pathspec para incluir solo la carpeta exportada; los cambios ajenos que ya estuvieran preparados siguen en el índice.
+- Para crear un commit, Git necesita `user.name` y `user.email` configurados. La rama y el repositorio raíz se resuelven con `git`. No se guarda un archivo `.zap`; el historial es de texto y reconstruible con Git.
+- La comparación es la exportación actual frente a HEAD; los commits anteriores se consultan con las herramientas normales de Git.
 
 ## 5. Configuración y rutas
 
@@ -338,7 +348,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.7.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.8.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

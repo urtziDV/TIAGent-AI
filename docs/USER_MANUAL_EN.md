@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.7.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.8.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.7.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.8.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -126,7 +126,7 @@ On V19 the context menu entry has no icon (the icon API exists from V20). The ic
    - **Nuevo chat** and **Configurar claves**;
    - the **Permitir cambios en el proyecto (con confirmación)** checkbox;
    - the **TIA conectado · project name** status and the session status;
-   - the **Undo last change** (write mode required), **Audit**, **Document** and **Templates** buttons.
+   - the **Undo last change** (write mode required), **Audit**, **Document**, **Templates** and **Git** buttons.
 5. If the provider has no key, click **Configurar claves** and add one.
 6. Type the request and click **Enviar** (or press `Ctrl+Enter`).
 
@@ -226,6 +226,16 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - Blocks are never overwritten: the name and number must be free. The templates create new FBs, without an automatic instance DB. The PID is a simple discrete implementation without anti-windup; templates are starting points and must be reviewed.
 
 <p align="center"><img src="screenshots/tia-templates.png" alt="Block template library" width="560"></p>
+
+### 4.7. Git and traceability
+
+- The **Git** button is available with TIA Portal connected and a project open; it does not need write mode because it does not modify the project.
+- Choose the PLC, the repository folder (or a subfolder), the export subfolder (default `tia-export`) and **Preparar cambios (git add)**. If **Crear commit con el mensaje** is checked, the export is staged and committed; it never pushes.
+- The export is saved under `<repo>/<subfolder>/<project>/<PLC>/` with `blocks/` (`.s7dcl`/`.s7res` on V20+ or XML on V19), `types/` (XML), `tagtables/` (XML) and `manifest.json`. The managed folder is replaced on every export so deleted blocks do not leave stale files.
+- Only folders managed by TIAgent AI are replaced: if the target exists without a TIAgent AI `manifest.json`, it is refused to protect unrelated files.
+- After exporting, the status, summary and diff against HEAD are shown, along with the `git add`/commit result. The commit uses a pathspec so it only includes the export folder; unrelated staged changes remain in the index.
+- Git needs `user.name` and `user.email` configured to create commits. The repository root and branch are resolved with `git`. No `.zap` archive is stored; the history is textual and reconstructable with Git.
+- The comparison is the current export against HEAD; older commits are inspected with the normal Git tools.
 
 ## 5. Configuration and paths
 
@@ -338,7 +348,7 @@ Endpoints:
 
 ### The window is blank or says “No responde”
 
-- Use version **0.7.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
+- Use version **0.8.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
 - After updating the Add-In, close TIA completely and open it again.
 - Inspect `addin.log`; it records window and gateway startup.
 
