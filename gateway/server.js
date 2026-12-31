@@ -1,0 +1,301 @@
+﻿'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const {
+  APP_DIR, CONFIG_FILE, LOG_DIR, ensureDir, loadConfig, saveConfig, publicConfig,
+} = require('./lib/config');
+const { TiaMcpClient } = require('./lib/tiaMcp');
+const { Agent, AgentSession } = require('./lib/agent');
+
+const VERSION = '0.3.0';
+let config = loadConfig();
+const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
+ensureDir(LOG_DIR);
+ensureDir(APP_DIR);
+
+function log(msg) {
+  const line = new Date().toISOString() + ' ' + msg;
+  try { fs.appendFileSync(LOG_FILE, line + '\n'); } catch (e) { /* ignore */ }
+  if (process.env.TIAGENT_AI_DEBUG) console.log(line);
+}
+
+log('Gateway v' + VERSION + ' arrancando. Config: ' + CONFIG_FILE);
+
+const mcpCfg = Object.assign({}, config.tiaMcp, { logDir: LOG_DIR, maxToolResultChars: config.maxToolResultChars });
+const tiaClient = new TiaMcpClient(mcpCfg, log);
+const session = new AgentSession('default');
+session.allowWrite = false;
+const agent = new Agent(tiaClient, config, log);
+
+let tiaState = { connected: false, running: false, project: '', count: 0, reason: 'Aún sin comprobar' };
+let tiaCheckedAt = 0;
+let tiaPromise = null;
+
+async function refreshTiaStatus(force) {
+  if (!force && tiaCheckedAt && (Date.now() - tiaCheckedAt) < 4000) return tiaState;
+  if (tiaPromise) return tiaPromise;
+  tiaPromise = (async () => {
+    try {
+      const st = await tiaClient.getTiaStatus({ connect: true });
+      tiaState = {
+        connected: Boolean(st.connected),
+        running: Boolean(st.running),
+        project: st.project || '',
+        count: typeof st.count === 'number' ? st.count : null,
+        reason: st.reason || '',
+      };
+    } catch (e) {
+      tiaState = { connected: false, running: false, project: '', count: null, reason: e.message || String(e) };
+      log('getTiaStatus error: ' + (e.message || e));
+    } finally {
+      tiaCheckedAt = Date.now();
+      tiaPromise = null;
+    }
+    return tiaState;
+  })();
+  return tiaPromise;
+}
+
+function sendJson(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function readBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > (maxBytes || 2 * 1024 * 1024)) {
+        reject(new Error('Cuerpo de petición demasiado grande'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve(text ? JSON.parse(text) : {});
+      } catch (e) { reject(new Error('JSON inválido: ' + e.message)); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function hostAllowed(req) {
+  const host = String(req.headers.host || '');
+  return host === '' || /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host);
+}
+
+function sseWriter(res) {
+  const write = (obj) => {
+    if (res.writableEnded || res.destroyed) return;
+    try { res.write('data: ' + JSON.stringify(obj) + '\n\n'); } catch (e) { /* ignore */ }
+  };
+  return write;
+}
+
+function currentConfigPayload() {
+  return {
+    ok: true,
+    version: VERSION,
+    config: publicConfig(config),
+    allowWrite: session.allowWrite,
+    tia: tiaState,
+    logFile: LOG_FILE,
+    configFile: CONFIG_FILE,
+  };
+}
+
+async function handleApi(req, res, url) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+
+  if (method === 'GET' && pathname === '/api/health') {
+    return sendJson(res, 200, { ok: true, name: 'TIAgentAIGateway', version: VERSION, time: new Date().toISOString() });
+  }
+
+  if (method === 'GET' && pathname === '/api/config') {
+    await refreshTiaStatus(false);
+    return sendJson(res, 200, currentConfigPayload());
+  }
+
+  if (method === 'POST' && pathname === '/api/shutdown') {
+    sendJson(res, 200, { ok: true });
+    log('Apagado solicitado por API');
+    setTimeout(() => {
+      try { tiaClient.stop(); } catch (e) { /* ignore */ }
+      try { server.close(() => process.exit(0)); } catch (e) { /* ignore */ }
+      setTimeout(() => process.exit(0), 1500);
+    }, 150);
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/mode') {
+    const body = await readBody(req);
+    session.setMode(Boolean(body.allowWrite));
+    log('Modo de sesión: ' + (session.allowWrite ? 'ESCRITURA' : 'SOLO LECTURA'));
+    return sendJson(res, 200, { ok: true, allowWrite: session.allowWrite });
+  }
+
+  if (method === 'POST' && pathname === '/api/reset') {
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o cierra la petición antes de iniciar un chat nuevo.' });
+    session.reset();
+    log('Chat nuevo');
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (method === 'POST' && pathname === '/api/approval') {
+    const body = await readBody(req);
+    if (!body || !body.id) return sendJson(res, 400, { ok: false, error: 'Falta id' });
+    const ok = session.approve(body.id, Boolean(body.allow), Boolean(body.remember));
+    if (!ok) return sendJson(res, 404, { ok: false, error: 'No hay una aprobación pendiente con ese id' });
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (method === 'POST' && pathname === '/api/settings') {
+    const body = await readBody(req);
+    const pid = String(body.provider || '');
+    const provider = config.providers[pid];
+    if (!provider) return sendJson(res, 400, { ok: false, error: 'Proveedor desconocido' });
+    if (body.baseUrl !== undefined) {
+      const bu = String(body.baseUrl || '').trim();
+      if (!/^https?:\/\//i.test(bu)) return sendJson(res, 400, { ok: false, error: 'baseUrl debe empezar por http:// o https://' });
+      provider.baseUrl = bu;
+    }
+    if (body.models !== undefined) {
+      let models = body.models;
+      if (typeof models === 'string') models = models.split(',');
+      if (!Array.isArray(models)) return sendJson(res, 400, { ok: false, error: 'models debe ser una lista o una cadena separada por comas' });
+      models = models.map((s) => String(s).trim()).filter(Boolean);
+      if (!models.length) return sendJson(res, 400, { ok: false, error: 'Debe haber al menos un modelo' });
+      provider.models = models;
+    }
+    if (body.defaultModel !== undefined) {
+      const dm = String(body.defaultModel || '').trim();
+      if (dm) provider.defaultModel = dm;
+    }
+    if (body.clearKey === true) {
+      delete provider.apiKey;
+    } else if (typeof body.apiKey === 'string' && body.apiKey.trim() !== '') {
+      provider.apiKey = body.apiKey.trim();
+    }
+    if (body.maxTokens !== undefined && Number(body.maxTokens) > 0) provider.maxTokens = Math.floor(Number(body.maxTokens));
+    if (body.defaultProvider && config.providers[body.defaultProvider]) config.defaultProvider = body.defaultProvider;
+    saveConfig(config);
+    log('Configuración actualizada para proveedor ' + pid + ' (clave ' + (provider.apiKey ? 'definida' : 'no definida') + ')');
+    return sendJson(res, 200, { ok: true, config: publicConfig(config), allowWrite: session.allowWrite, tia: tiaState });
+  }
+
+  if (method === 'POST' && pathname === '/api/chat') {
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Ya hay una petición en curso' });
+    let body;
+    try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+    const message = String(body.message || '').trim();
+    if (!message) return sendJson(res, 400, { ok: false, error: 'Mensaje vacío' });
+    const providerId = String(body.provider || config.defaultProvider || '');
+    if (!config.providers[providerId]) return sendJson(res, 400, { ok: false, error: 'Proveedor desconocido: ' + providerId });
+    const model = String(body.model || config.providers[providerId].defaultModel || '').trim();
+
+    session.busy = true;
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+    const sse = sseWriter(res);
+    let sseClosed = false;
+    const controller = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        sseClosed = true;
+        try { controller.abort(); } catch (e) { /* ignore */ }
+        session.cancelApproval();
+        log('Conexión SSE cerrada por el cliente');
+      }
+    });
+
+    try {
+      sse({ type: 'status', text: 'Comprobando TIA Portal…' });
+      const st = await refreshTiaStatus(true);
+      if (!st.connected) {
+        const reason = st.reason || (st.running ? 'TIA Portal no está accesible o no hay proyecto abierto' : 'TIA Portal no está abierto');
+        sse({ type: 'error', message: 'No hay conexión con TIA Portal: ' + reason + '. Abre TIA Portal con tu proyecto y vuelve a intentarlo.' });
+        sse({ type: 'done', finishReason: 'tia_not_connected' });
+      } else {
+        sse({ type: 'status', text: 'TIA Portal conectado' + (st.project ? ' · ' + st.project : '') });
+        log('Chat inicio: proveedor=' + providerId + ' modelo=' + model + ' modo=' + (session.allowWrite ? 'write' : 'read') + ' TIA=' + (st.project || 'sin proyecto'));
+        await agent.run(session, { message: message, provider: providerId, model: model }, sse, controller.signal, st);
+        log('Chat fin');
+      }
+    } catch (e) {
+      const msg = e && e.message ? e.message : String(e);
+      log('Chat error: ' + msg);
+      sse({ type: 'error', message: msg });
+      sse({ type: 'done', finishReason: 'error' });
+    } finally {
+      session.busy = false;
+      try { if (!res.writableEnded) res.end(); } catch (e) { /* ignore */ }
+    }
+    return;
+  }
+
+  return sendJson(res, 404, { ok: false, error: 'No existe ' + method + ' ' + pathname });
+}
+
+function serveStatic(req, res, url) {
+  let rel = url.pathname === '/' ? '/index.html' : url.pathname;
+  rel = decodeURIComponent(rel);
+  if (rel.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
+  const file = path.join(__dirname, 'public', rel);
+  if (!file.startsWith(path.join(__dirname, 'public'))) { res.writeHead(400); res.end('bad path'); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('No encontrado'); return; }
+    const ext = path.extname(file).toLowerCase();
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+    res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(data);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  if (!hostAllowed(req)) { res.writeHead(403); res.end('Host no permitido'); return; }
+  const url = new URL(req.url, 'http://' + (req.headers.host || '127.0.0.1'));
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    handleApi(req, res, url).catch((e) => {
+      log('API error: ' + (e.stack || e.message || e));
+      if (!res.headersSent) sendJson(res, 500, { ok: false, error: e.message || String(e) });
+      else { try { res.end(); } catch (e2) { /* ignore */ } }
+    });
+    return;
+  }
+  serveStatic(req, res, url);
+});
+
+server.on('error', (e) => {
+  log('Error del servidor HTTP: ' + (e.message || e));
+  if (e.code === 'EADDRINUSE') process.exit(0);
+  process.exit(1);
+});
+
+server.listen(config.port, config.host, () => {
+  log('Gateway escuchando en http://' + config.host + ':' + config.port + ' (PID ' + process.pid + ')');
+  // Precarga el cliente MCP y el estado de TIA sin bloquear el arranque HTTP.
+  refreshTiaStatus(true).catch((e) => log('Precarga TIA: ' + (e.message || e)));
+});
+
+process.on('uncaughtException', (e) => log('uncaughtException: ' + (e.stack || e.message || e)));
+process.on('unhandledRejection', (e) => log('unhandledRejection: ' + (e && (e.stack || e.message) ? (e.stack || e.message) : e)));
+process.on('SIGINT', () => { log('SIGINT'); tiaClient.stop(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 2000); });
+process.on('SIGTERM', () => { log('SIGTERM'); tiaClient.stop(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 2000); });

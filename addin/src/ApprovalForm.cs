@@ -1,0 +1,132 @@
+﻿using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace TIAgentAI
+{
+    /// <summary>Diálogo de confirmación para una herramienta de escritura de TIA Portal.</summary>
+    internal sealed class ApprovalForm : Form
+    {
+        private CheckBox _remember;
+
+        public bool Remember
+        {
+            get { return _remember != null && _remember.Checked; }
+        }
+
+        public ApprovalForm(string toolName, string argsJson)
+        {
+            Text = "TIAgent AI · Permiso requerido";
+            Width = 760;
+            Height = 560;
+            MinimumSize = new Size(620, 440);
+            StartPosition = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            BackColor = Color.FromArgb(243, 244, 246);
+            ForeColor = Color.FromArgb(15, 23, 42);
+            Font = new Font("Segoe UI", 9.75f);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
+            TableLayoutPanel root = new TableLayoutPanel();
+            root.Dock = DockStyle.Fill;
+            root.ColumnCount = 1;
+            root.RowCount = 6;
+            root.Padding = new Padding(14);
+            root.BackColor = BackColor;
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            Label title = new Label();
+            title.Text = "TIAgent AI necesita tu permiso";
+            title.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
+            title.AutoSize = true;
+            title.Margin = new Padding(0, 0, 0, 6);
+            root.Controls.Add(title, 0, 0);
+
+            Label warning = new Label();
+            warning.Text = "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta y los argumentos.";
+            warning.AutoSize = true;
+            warning.MaximumSize = new Size(700, 0);
+            warning.ForeColor = Color.FromArgb(71, 85, 105);
+            warning.Margin = new Padding(0, 0, 0, 10);
+            root.Controls.Add(warning, 0, 1);
+
+            Label toolLabel = new Label();
+            toolLabel.Text = "Herramienta: " + toolName;
+            toolLabel.Font = new Font("Consolas", 10f, FontStyle.Bold);
+            toolLabel.AutoSize = true;
+            toolLabel.ForeColor = Color.FromArgb(0, 87, 163);
+            toolLabel.Margin = new Padding(0, 0, 0, 10);
+            root.Controls.Add(toolLabel, 0, 2);
+
+            TextBox argsBox = new TextBox();
+            argsBox.Dock = DockStyle.Fill;
+            argsBox.Multiline = true;
+            argsBox.ReadOnly = true;
+            argsBox.ScrollBars = ScrollBars.Both;
+            argsBox.WordWrap = false;
+            argsBox.Font = new Font("Consolas", 9f);
+            argsBox.BackColor = Color.White;
+            argsBox.ForeColor = Color.FromArgb(15, 23, 42);
+            argsBox.BorderStyle = BorderStyle.FixedSingle;
+            argsBox.Text = argsJson ?? "";
+            root.Controls.Add(argsBox, 0, 3);
+
+            _remember = new CheckBox();
+            _remember.Text = "Recordar esta herramienta durante esta conversación";
+            _remember.AutoSize = true;
+            _remember.ForeColor = Color.FromArgb(15, 23, 42);
+            _remember.BackColor = BackColor;
+            _remember.Margin = new Padding(0, 10, 0, 10);
+            root.Controls.Add(_remember, 0, 4);
+
+            FlowLayoutPanel buttons = new FlowLayoutPanel();
+            buttons.Dock = DockStyle.Fill;
+            buttons.FlowDirection = FlowDirection.RightToLeft;
+            buttons.AutoSize = true;
+            buttons.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            buttons.BackColor = BackColor;
+            buttons.Margin = new Padding(0);
+
+            Button allow = new Button();
+            allow.Text = "Permitir";
+            allow.Width = 100;
+            allow.Height = 32;
+            allow.DialogResult = DialogResult.OK;
+            allow.FlatStyle = FlatStyle.Flat;
+            allow.FlatAppearance.BorderSize = 0;
+            allow.BackColor = Color.FromArgb(0, 120, 212);
+            allow.ForeColor = Color.White;
+            allow.Font = new Font("Segoe UI", 9.75f, FontStyle.Bold);
+            allow.Margin = new Padding(6, 0, 0, 0);
+            buttons.Controls.Add(allow);
+
+            Button deny = new Button();
+            deny.Text = "Denegar";
+            deny.Width = 100;
+            deny.Height = 32;
+            deny.DialogResult = DialogResult.Cancel;
+            deny.FlatStyle = FlatStyle.Flat;
+            deny.FlatAppearance.BorderSize = 1;
+            deny.FlatAppearance.BorderColor = Color.FromArgb(220, 38, 38);
+            deny.BackColor = Color.FromArgb(254, 242, 242);
+            deny.ForeColor = Color.FromArgb(185, 28, 28);
+            deny.Font = new Font("Segoe UI", 9.75f);
+            deny.Margin = new Padding(6, 0, 0, 0);
+            buttons.Controls.Add(deny);
+
+            root.Controls.Add(buttons, 0, 5);
+            Controls.Add(root);
+            AcceptButton = allow;
+            CancelButton = deny;
+        }
+    }
+}

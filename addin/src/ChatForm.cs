@@ -1,0 +1,982 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace TIAgentAI
+{
+    /// <summary>Ventana de chat del Add-In. Solo habla con el gateway local.</summary>
+    public sealed class ChatForm : Form
+    {
+        private static readonly object UiGate = new object();
+        private static Thread _uiThread;
+        private static volatile ChatForm _activeForm;
+
+        private readonly AddInBootstrap _bootstrap;
+        private readonly GatewayClient _gateway;
+        private readonly List<ProviderInfo> _providers = new List<ProviderInfo>();
+
+        private bool _uiReady;
+        private bool _busy;
+        private bool _settingUi;
+        private bool _assistantStarted;
+        private bool _lastWasNewline;
+        private bool _closing;
+        private bool _tiaConnected;
+
+        private CancellationTokenSource _cts;
+        private HttpResponseMessage _chatResponse;
+
+        private ComboBox _providerCombo;
+        private ComboBox _modelCombo;
+        private Button _sendButton;
+        private Button _settingsButton;
+        private Button _newChatButton;
+        private Button _refreshButton;
+        private CheckBox _allowWriteCheck;
+        private TextBox _input;
+        private Label _statusLabel;
+        private Label _tiaLabel;
+        private RichTextBox _transcript;
+
+        private Font _baseFont;
+        private Font _boldFont;
+        private Font _monoFont;
+
+        private readonly Color _bg = Color.FromArgb(243, 244, 246);
+        private readonly Color _panel = Color.White;
+        private readonly Color _inputBg = Color.White;
+        private readonly Color _textColor = Color.FromArgb(15, 23, 42);
+        private readonly Color _muted = Color.FromArgb(71, 85, 105);
+        private readonly Color _roleColor = Color.FromArgb(0, 87, 163);
+        private readonly Color _accent = Color.FromArgb(0, 120, 212);
+        private readonly Color _accentText = Color.White;
+        private readonly Color _okColor = Color.FromArgb(21, 128, 61);
+        private readonly Color _errColor = Color.FromArgb(185, 28, 28);
+        private readonly Color _borderColor = Color.FromArgb(203, 213, 225);
+
+        public static void ShowSingleton()
+        {
+            lock (UiGate)
+            {
+                ChatForm existing = _activeForm;
+                if (existing != null)
+                {
+                    try
+                    {
+                        existing.BeginInvoke(new Action(delegate
+                        {
+                            try { existing.Activate(); existing.BringToFront(); } catch { }
+                        }));
+                    }
+                    catch { }
+                    return;
+                }
+                if (_uiThread != null && _uiThread.IsAlive) return;
+                _uiThread = new Thread(UiThreadMain);
+                _uiThread.IsBackground = true;
+                _uiThread.SetApartmentState(ApartmentState.STA);
+                _uiThread.Start();
+            }
+        }
+
+        private static void UiThreadMain()
+        {
+            try
+            {
+                AddInLog.Write("UiThreadMain: creando ventana en hilo STA");
+                ChatForm form = new ChatForm();
+                _activeForm = form;
+                form.FormClosed += delegate { _activeForm = null; };
+                Application.Run(form);
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("UiThreadMain error: " + ex);
+            }
+            finally
+            {
+                _activeForm = null;
+                lock (UiGate) { _uiThread = null; }
+            }
+        }
+
+        public ChatForm()
+        {
+            AddInLog.Write("ChatForm constructor start");
+            _bootstrap = AddInBootstrap.Load();
+            _gateway = new GatewayClient(_bootstrap.GatewayUrl);
+            _baseFont = new Font("Segoe UI", 9.75f);
+            _boldFont = new Font("Segoe UI", 9.75f, FontStyle.Bold);
+            _monoFont = new Font("Consolas", 9f);
+
+            Text = "TIAgent AI · Agente IA para TIA Portal";
+            BackColor = _bg;
+            ForeColor = _textColor;
+            Font = _baseFont;
+            Width = 1000;
+            Height = 720;
+            MinimumSize = new Size(900, 600);
+            StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            DoubleBuffered = true;
+            try { System.Drawing.Icon loaded = LoadIcon(Size.Empty); if (loaded != null) this.Icon = loaded; } catch { }
+
+            BuildUi();
+            AddInLog.Write("ChatForm UI built");
+            AppendWelcome();
+            UpdateUiState();
+            Shown += delegate
+            {
+                AddInLog.Write("ChatForm Shown");
+                try { Activate(); BringToFront(); } catch { }
+                try { BeginInvoke(new Action(delegate { Task ignored = InitializeAsync(); })); }
+                catch (Exception ex) { AddInLog.Write("Shown BeginInvoke error: " + ex); }
+            };
+            FormClosing += OnFormClosing;
+            FormClosed += delegate
+            {
+                try { if (_gateway != null) _gateway.Dispose(); } catch { }
+            };
+            AddInLog.Write("ChatForm creado. Gateway=" + _bootstrap.GatewayUrl + " dir=" + _bootstrap.GatewayDir);
+        }
+
+        private void BuildUi()
+        {
+            TableLayoutPanel root = new TableLayoutPanel();
+            root.Dock = DockStyle.Fill;
+            root.ColumnCount = 1;
+            root.RowCount = 3;
+            root.BackColor = _bg;
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 88f));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 96f));
+            root.SuspendLayout();
+            Controls.Add(root);
+
+            // ---- Cabecera ----
+            Panel header = new Panel();
+            header.Dock = DockStyle.Fill;
+            header.BackColor = _panel;
+            root.Controls.Add(header, 0, 0);
+
+            PictureBox logo = new PictureBox();
+            logo.Size = new Size(34, 34);
+            logo.Location = new Point(10, 10);
+            logo.SizeMode = PictureBoxSizeMode.Zoom;
+            logo.BackColor = _panel;
+            try
+            {
+                using (Stream s = typeof(ChatForm).Assembly.GetManifestResourceStream("TIAgentAI.icon.png"))
+                {
+                    if (s != null) logo.Image = new Bitmap(s);
+                }
+            }
+            catch { }
+            header.Controls.Add(logo);
+
+            Label title = new Label();
+            title.Text = "TIAgent AI";
+            title.Font = new Font("Segoe UI", 13f, FontStyle.Bold);
+            title.ForeColor = _textColor;
+            title.BackColor = _panel;
+            title.AutoSize = true;
+            title.Location = new Point(52, 10);
+            header.Controls.Add(title);
+
+            Label subtitle = new Label();
+            subtitle.Text = "Agente IA para TIA Portal";
+            subtitle.Font = new Font("Segoe UI", 8.25f);
+            subtitle.ForeColor = _muted;
+            subtitle.BackColor = _panel;
+            subtitle.AutoSize = true;
+            subtitle.Location = new Point(54, 36);
+            header.Controls.Add(subtitle);
+
+            Label providerLabel = MakeHeaderLabel("Proveedor", 168, 14);
+            header.Controls.Add(providerLabel);
+
+            _providerCombo = new ComboBox();
+            _providerCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+            _providerCombo.Width = 125;
+            _providerCombo.Location = new Point(232, 10);
+            _providerCombo.DisplayMember = "Label";
+            _providerCombo.ValueMember = "Id";
+            _providerCombo.BackColor = _inputBg;
+            _providerCombo.ForeColor = _textColor;
+            _providerCombo.FlatStyle = FlatStyle.Flat;
+            _providerCombo.SelectedIndexChanged += ProviderCombo_SelectedIndexChanged;
+            header.Controls.Add(_providerCombo);
+
+            Label modelLabel = MakeHeaderLabel("Modelo", 370, 14);
+            header.Controls.Add(modelLabel);
+
+            _modelCombo = new ComboBox();
+            _modelCombo.DropDownStyle = ComboBoxStyle.DropDown;
+            _modelCombo.Width = 180;
+            _modelCombo.Location = new Point(420, 10);
+            _modelCombo.BackColor = _inputBg;
+            _modelCombo.ForeColor = _textColor;
+            _modelCombo.FlatStyle = FlatStyle.Flat;
+            header.Controls.Add(_modelCombo);
+
+            _newChatButton = MakeButton("Nuevo chat", 86);
+            _newChatButton.Location = new Point(610, 8);
+            _newChatButton.Click += async delegate { await ResetChatAsync(); };
+            header.Controls.Add(_newChatButton);
+
+            _settingsButton = MakeButton("Configurar claves", 132);
+            _settingsButton.Location = new Point(700, 8);
+            _settingsButton.Click += async delegate { await OpenSettingsAsync(); };
+            header.Controls.Add(_settingsButton);
+
+            _refreshButton = MakeButton("↻", 32);
+            _refreshButton.Location = new Point(836, 8);
+            _refreshButton.Click += async delegate { await RefreshAsync(); };
+            header.Controls.Add(_refreshButton);
+
+            _allowWriteCheck = new CheckBox();
+            _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
+            _allowWriteCheck.AutoSize = false;
+            _allowWriteCheck.Size = new Size(350, 20);
+            _allowWriteCheck.Location = new Point(12, 56);
+            _allowWriteCheck.ForeColor = _textColor;
+            _allowWriteCheck.BackColor = _panel;
+            _allowWriteCheck.CheckedChanged += AllowWrite_CheckedChanged;
+            header.Controls.Add(_allowWriteCheck);
+
+            _tiaLabel = new Label();
+            _tiaLabel.AutoSize = false;
+            _tiaLabel.Size = new Size(230, 20);
+            _tiaLabel.Location = new Point(380, 57);
+            _tiaLabel.AutoEllipsis = true;
+            _tiaLabel.TextAlign = ContentAlignment.MiddleLeft;
+            _tiaLabel.ForeColor = _muted;
+            _tiaLabel.BackColor = _panel;
+            _tiaLabel.Text = "TIA: comprobando…";
+            header.Controls.Add(_tiaLabel);
+
+            _statusLabel = new Label();
+            _statusLabel.AutoSize = false;
+            _statusLabel.Size = new Size(260, 20);
+            _statusLabel.Location = new Point(620, 57);
+            _statusLabel.AutoEllipsis = true;
+            _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+            _statusLabel.ForeColor = _muted;
+            _statusLabel.BackColor = _panel;
+            _statusLabel.Text = "Iniciando…";
+            header.Controls.Add(_statusLabel);
+
+            // ---- Conversación ----
+            _transcript = new RichTextBox();
+            _transcript.Dock = DockStyle.Fill;
+            _transcript.ReadOnly = true;
+            _transcript.BorderStyle = BorderStyle.FixedSingle;
+            _transcript.BackColor = Color.White;
+            _transcript.ForeColor = _textColor;
+            _transcript.Font = _baseFont;
+            _transcript.DetectUrls = false;
+            _transcript.WordWrap = true;
+            _transcript.HideSelection = false;
+            _transcript.ScrollBars = RichTextBoxScrollBars.Vertical;
+            _transcript.Margin = new Padding(10, 8, 10, 8);
+            _transcript.ShortcutsEnabled = true;
+            root.Controls.Add(_transcript, 0, 1);
+
+            // ---- Entrada ----
+            TableLayoutPanel bottom = new TableLayoutPanel();
+            bottom.Dock = DockStyle.Fill;
+            bottom.ColumnCount = 2;
+            bottom.RowCount = 1;
+            bottom.BackColor = _bg;
+            bottom.Padding = new Padding(8, 4, 8, 8);
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 104f));
+            bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+            _input = new TextBox();
+            _input.Dock = DockStyle.Fill;
+            _input.Multiline = true;
+            _input.AcceptsReturn = true;
+            _input.ScrollBars = ScrollBars.Vertical;
+            _input.BackColor = _inputBg;
+            _input.ForeColor = _textColor;
+            _input.BorderStyle = BorderStyle.FixedSingle;
+            _input.Font = _baseFont;
+            _input.Margin = new Padding(0, 0, 8, 0);
+            _input.KeyDown += Input_KeyDown;
+            bottom.Controls.Add(_input, 0, 0);
+
+            _sendButton = new Button();
+            _sendButton.Text = "Enviar";
+            _sendButton.Dock = DockStyle.Fill;
+            _sendButton.FlatStyle = FlatStyle.Flat;
+            _sendButton.FlatAppearance.BorderSize = 0;
+            _sendButton.BackColor = _accent;
+            _sendButton.ForeColor = _accentText;
+            _sendButton.Font = _boldFont;
+            _sendButton.Margin = new Padding(0);
+            _sendButton.Click += async delegate { await SendAsync(); };
+            bottom.Controls.Add(_sendButton, 1, 0);
+            root.Controls.Add(bottom, 0, 2);
+            root.ResumeLayout(false);
+            root.PerformLayout();
+        }
+
+        private Label MakeHeaderLabel(string text, int x, int y)
+        {
+            Label l = new Label();
+            l.Text = text;
+            l.AutoSize = true;
+            l.ForeColor = _muted;
+            l.BackColor = _panel;
+            l.Location = new Point(x, y);
+            return l;
+        }
+
+        private Button MakeButton(string text, int width)
+        {
+            Button b = new Button();
+            b.Text = text;
+            b.Width = width;
+            b.Height = 27;
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = 1;
+            b.FlatAppearance.BorderColor = _borderColor;
+            b.BackColor = Color.FromArgb(241, 245, 249);
+            b.ForeColor = _textColor;
+            b.Font = _baseFont;
+            b.UseVisualStyleBackColor = false;
+            return b;
+        }
+
+        private static System.Drawing.Icon LoadIcon(Size size)
+        {
+            try
+            {
+                using (Stream s = typeof(ChatForm).Assembly.GetManifestResourceStream("TIAgentAI.icon.ico"))
+                {
+                    if (s == null)
+                    {
+                        AddInLog.Write("Icono no encontrado en los recursos del Add-In");
+                        return null;
+                    }
+                    if (size.IsEmpty) return new System.Drawing.Icon(s);
+                    return new System.Drawing.Icon(s, size);
+                }
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("Icon load error: " + ex.Message);
+                return null;
+            }
+        }
+
+        private async Task InitializeAsync()
+        {
+            try
+            {
+                AddInLog.Write("InitializeAsync: start");
+                SetStatus("Iniciando gateway local…");
+                bool healthy = await _gateway.IsHealthyAsync(1500);
+                AddInLog.Write("InitializeAsync: health=" + healthy.ToString());
+                if (!healthy)
+                {
+                    SetStatus("Arrancando gateway local…");
+                    AddInLog.Write("InitializeAsync: launching gateway in background");
+                    Task<GatewayStartOutcome> startTask = Task.Run(delegate
+                    {
+                        return GatewayLauncher.TryStartOutcome(_bootstrap);
+                    });
+                    for (int i = 0; i < 80; i++)
+                    {
+                        await Task.Delay(300);
+                        if (await _gateway.IsHealthyAsync(1000)) { healthy = true; break; }
+                        if (startTask.IsCompleted)
+                        {
+                            GatewayStartOutcome outcome = null;
+                            try { outcome = startTask.Result; }
+                            catch (Exception taskEx) { AddInLog.Write("InitializeAsync: startTask fault: " + taskEx.Message); }
+                            if (outcome != null && !outcome.Started)
+                            {
+                                SetStatus("Gateway no disponible");
+                                AppendError("No se pudo arrancar el gateway local: " + outcome.Error);
+                                AddInLog.Write("InitializeAsync: gateway start failed: " + outcome.Error);
+                                return;
+                            }
+                        }
+                    }
+                    if (!healthy)
+                    {
+                        AddInLog.Write("InitializeAsync: startTask status=" + startTask.Status.ToString());
+                        try
+                        {
+                            if (startTask.IsCompleted)
+                            {
+                                GatewayStartOutcome outcome = startTask.Result;
+                                AddInLog.Write("InitializeAsync: startTask completed started=" + outcome.Started + " error=" + (outcome.Error ?? ""));
+                            }
+                        }
+                        catch (Exception readEx) { AddInLog.Write("InitializeAsync: startTask read error: " + readEx.Message); }
+                    }
+                }
+                if (!healthy)
+                {
+                    SetStatus("Gateway no disponible");
+                    AppendError("El gateway local no responde en " + _bootstrap.GatewayUrl +
+                                ". Revisa el log " + AddInLog.FilePath + " y %LOCALAPPDATA%\\TIAgentAI\\logs.");
+                    AddInLog.Write("InitializeAsync: gateway not healthy");
+                    return;
+                }
+                AddInLog.Write("InitializeAsync: gateway healthy, loading config");
+                await ReloadConfigAsync(true);
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("InitializeAsync error: " + ex);
+                SetStatus("Error");
+                AppendError("Error inicializando TIAgent AI: " + ex.Message);
+            }
+        }
+
+        private async Task ReloadConfigAsync(bool showErrors)
+        {
+            try
+            {
+                Dictionary<string, object> payload = await _gateway.GetConfigAsync();
+                ApplyPayload(payload);
+                SetStatus("Listo.");
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("GetConfig error: " + ex.Message);
+                if (showErrors)
+                {
+                    SetStatus("Sin conexión con el gateway");
+                    AppendError("No se pudo leer la configuración del gateway: " + ex.Message);
+                }
+            }
+        }
+
+        private void ApplyPayload(Dictionary<string, object> payload)
+        {
+            Dictionary<string, object> cfg = JsonUtil.AsDict(payload != null && payload.ContainsKey("config") ? payload["config"] : null);
+            if (cfg == null) cfg = new Dictionary<string, object>();
+
+            string currentId = null;
+            ProviderInfo current = CurrentProvider();
+            if (current != null) currentId = current.Id;
+
+            List<ProviderInfo> providers = new List<ProviderInfo>();
+            object[] arr = JsonUtil.AsArray(cfg.ContainsKey("providers") ? cfg["providers"] : null);
+            if (arr != null)
+            {
+                foreach (object item in arr)
+                {
+                    Dictionary<string, object> d = JsonUtil.AsDict(item);
+                    if (d != null)
+                    {
+                        ProviderInfo p = ProviderInfo.FromDict(d);
+                        if (!string.IsNullOrWhiteSpace(p.Id)) providers.Add(p);
+                    }
+                }
+            }
+            _providers.Clear();
+            _providers.AddRange(providers);
+
+            string defaultProvider = JsonUtil.Str(cfg, "defaultProvider", "");
+            string targetId = currentId;
+            if (FindProvider(targetId) == null) targetId = defaultProvider;
+            if (FindProvider(targetId) == null && _providers.Count > 0) targetId = _providers[0].Id;
+
+            _settingUi = true;
+            try
+            {
+                _providerCombo.Items.Clear();
+                foreach (ProviderInfo p in _providers) _providerCombo.Items.Add(p);
+                ProviderInfo target = FindProvider(targetId);
+                if (target != null) _providerCombo.SelectedItem = target;
+                FillModels(target, target == null || target.Id != currentId);
+                bool allowWrite = JsonUtil.Bool(payload, "allowWrite", false);
+                _allowWriteCheck.Checked = allowWrite;
+            }
+            finally
+            {
+                _settingUi = false;
+            }
+
+            Dictionary<string, object> tia = JsonUtil.AsDict(payload != null && payload.ContainsKey("tia") ? payload["tia"] : null);
+            UpdateTia(tia);
+            _uiReady = true;
+            UpdateUiState();
+        }
+
+        private ProviderInfo FindProvider(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (ProviderInfo p in _providers)
+            {
+                if (p.Id == id) return p;
+            }
+            return null;
+        }
+
+        private ProviderInfo CurrentProvider()
+        {
+            if (_providerCombo == null) return null;
+            return _providerCombo.SelectedItem as ProviderInfo;
+        }
+
+        private void FillModels(ProviderInfo p, bool reset)
+        {
+            string keep = reset ? "" : _modelCombo.Text;
+            _modelCombo.Items.Clear();
+            if (p != null)
+            {
+                foreach (string m in p.Models) _modelCombo.Items.Add(m);
+                if (!string.IsNullOrEmpty(keep)) _modelCombo.Text = keep;
+                else _modelCombo.Text = p.DefaultModel;
+            }
+            else
+            {
+                _modelCombo.Text = "";
+            }
+        }
+
+        private void ProviderCombo_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_settingUi) return;
+            FillModels(CurrentProvider(), true);
+        }
+
+        private void UpdateTia(Dictionary<string, object> tia)
+        {
+            bool connected = JsonUtil.Bool(tia, "connected", false);
+            bool running = JsonUtil.Bool(tia, "running", false);
+            string project = JsonUtil.Str(tia, "project", "");
+            string reason = JsonUtil.Str(tia, "reason", "");
+            _tiaConnected = connected;
+            if (connected)
+            {
+                _tiaLabel.Text = "● TIA conectado" + (project.Length > 0 ? " · " + project : " · sin proyecto");
+                _tiaLabel.ForeColor = _okColor;
+            }
+            else
+            {
+                _tiaLabel.Text = "● " + (running ? "TIA no accesible" : "TIA no abierto") +
+                                 (reason.Length > 0 ? " · " + reason : "");
+                _tiaLabel.ForeColor = _errColor;
+            }
+        }
+
+        private void UpdateUiState()
+        {
+            bool enabled = _uiReady && !_busy;
+            if (_providerCombo != null) _providerCombo.Enabled = enabled;
+            if (_modelCombo != null) _modelCombo.Enabled = enabled;
+            if (_sendButton != null) _sendButton.Enabled = enabled;
+            if (_input != null) _input.Enabled = enabled;
+            if (_settingsButton != null) _settingsButton.Enabled = enabled;
+            if (_newChatButton != null) _newChatButton.Enabled = enabled;
+            if (_allowWriteCheck != null) _allowWriteCheck.Enabled = enabled;
+            if (_refreshButton != null) _refreshButton.Enabled = !_busy;
+        }
+
+        private void SetStatus(string text)
+        {
+            if (_statusLabel != null && !_closing) _statusLabel.Text = text ?? "";
+        }
+
+        private void SetBusy(bool busy)
+        {
+            _busy = busy;
+            UpdateUiState();
+        }
+
+        private async void AllowWrite_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_settingUi || _busy || !_uiReady) return;
+            bool value = _allowWriteCheck.Checked;
+            try
+            {
+                await _gateway.PostModeAsync(value);
+                SetStatus(value ? "Escritura permitida (con confirmación)" : "Solo lectura");
+            }
+            catch (Exception ex)
+            {
+                _settingUi = true;
+                _allowWriteCheck.Checked = !value;
+                _settingUi = false;
+                MessageBox.Show(this, "No se pudo cambiar el modo: " + ex.Message, "TIAgent AI",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private async void Input_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter && e.Control)
+            {
+                e.SuppressKeyPress = true;
+                await SendAsync();
+            }
+        }
+
+        private async Task SendAsync()
+        {
+            if (_busy || !_uiReady) return;
+            string text = _input.Text.Trim();
+            if (text.Length == 0) return;
+            ProviderInfo p = CurrentProvider();
+            if (p == null)
+            {
+                MessageBox.Show(this, "Selecciona un proveedor.", "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!p.HasKey)
+            {
+                MessageBox.Show(this, "El proveedor " + p.Label + " no tiene clave API. Configúrala en \"Configurar claves\".",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await OpenSettingsAsync();
+                return;
+            }
+            if (!_tiaConnected)
+            {
+                MessageBox.Show(this, "No hay conexión con TIA Portal. Abre un proyecto y pulsa ↻ para reintentar.",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            string model = (_modelCombo.Text ?? "").Trim();
+            if (model.Length == 0)
+            {
+                MessageBox.Show(this, "Selecciona o escribe un modelo.", "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            _input.Text = "";
+            _assistantStarted = false;
+            AppendUser(text);
+            SetBusy(true);
+            SetStatus("Consultando a " + p.Label + " (" + model + ")…");
+            _cts = new CancellationTokenSource();
+            bool gotDone = false;
+            try
+            {
+                HttpResponseMessage response = await _gateway.StartChatAsync(text, p.Id, model, _cts.Token);
+                _chatResponse = response;
+                if (!response.IsSuccessStatusCode)
+                {
+                    string body = await response.Content.ReadAsStringAsync();
+                    AppendError(GatewayClient.ErrorMessage(response, body));
+                    return;
+                }
+                using (Stream stream = await response.Content.ReadAsStreamAsync())
+                using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
+                {
+                    string line;
+                    while ((line = await reader.ReadLineAsync()) != null)
+                    {
+                        if (_closing) break;
+                        if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+                        string data = line.Substring(5).Trim();
+                        if (data.Length == 0) continue;
+                        Dictionary<string, object> ev;
+                        try { ev = JsonUtil.ParseObject(data); }
+                        catch (Exception ex)
+                        {
+                            AddInLog.Write("SSE JSON error: " + ex.Message);
+                            continue;
+                        }
+                        if (JsonUtil.Str(ev, "type", "") == "done") gotDone = true;
+                        try { await HandleEventAsync(ev); }
+                        catch (Exception ex)
+                        {
+                            AddInLog.Write("HandleEvent error: " + ex);
+                            AppendError("Error procesando la respuesta: " + ex.Message);
+                        }
+                    }
+                }
+                if (!_closing && !gotDone)
+                {
+                    AppendError("La conexión con el gateway se cerró antes de terminar.");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Cierre de la ventana.
+            }
+            catch (Exception ex)
+            {
+                if (!_closing)
+                {
+                    AddInLog.Write("SendAsync error: " + ex);
+                    AppendError("Error de comunicación con el gateway: " + ex.Message);
+                }
+            }
+            finally
+            {
+                if (_chatResponse != null)
+                {
+                    try { _chatResponse.Dispose(); } catch { }
+                    _chatResponse = null;
+                }
+                if (_cts != null)
+                {
+                    try { _cts.Dispose(); } catch { }
+                    _cts = null;
+                }
+                if (!_closing)
+                {
+                    SetBusy(false);
+                    SetStatus("Listo.");
+                }
+            }
+            if (!_closing) await RefreshStatusOnlyAsync();
+        }
+
+        private async Task RefreshStatusOnlyAsync()
+        {
+            try
+            {
+                Dictionary<string, object> payload = await _gateway.GetConfigAsync();
+                if (_closing) return;
+                Dictionary<string, object> tia = JsonUtil.AsDict(payload != null && payload.ContainsKey("tia") ? payload["tia"] : null);
+                UpdateTia(tia);
+                Dictionary<string, object> cfg = JsonUtil.AsDict(payload != null && payload.ContainsKey("config") ? payload["config"] : null);
+                if (cfg != null)
+                {
+                    object[] arr = JsonUtil.AsArray(cfg.ContainsKey("providers") ? cfg["providers"] : null);
+                    if (arr != null)
+                    {
+                        foreach (object item in arr)
+                        {
+                            Dictionary<string, object> d = JsonUtil.AsDict(item);
+                            if (d == null) continue;
+                            ProviderInfo p = ProviderInfo.FromDict(d);
+                            ProviderInfo old = FindProvider(p.Id);
+                            if (old != null) old.HasKey = p.HasKey;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private async Task HandleEventAsync(Dictionary<string, object> ev)
+        {
+            string type = JsonUtil.Str(ev, "type", "");
+            if (type == "status")
+            {
+                SetStatus(JsonUtil.Str(ev, "text", ""));
+            }
+            else if (type == "text_delta")
+            {
+                AppendAssistantDelta(JsonUtil.Str(ev, "delta", ""));
+            }
+            else if (type == "thinking_delta")
+            {
+                SetStatus("Razonando…");
+            }
+            else if (type == "tool_call")
+            {
+                string argsJson = "";
+                try { if (ev.ContainsKey("args")) argsJson = JsonUtil.ToJson(ev["args"]); } catch { }
+                AppendToolCall(JsonUtil.Str(ev, "name", "herramienta"), argsJson);
+                SetStatus("Ejecutando " + JsonUtil.Str(ev, "name", "herramienta") + "…");
+            }
+            else if (type == "tool_result")
+            {
+                bool ok = JsonUtil.Bool(ev, "ok", false);
+                AppendToolResult(JsonUtil.Str(ev, "name", "herramienta"), JsonUtil.Str(ev, "summary", ""), ok);
+                SetStatus("Listo.");
+            }
+            else if (type == "approval_request")
+            {
+                string id = JsonUtil.Str(ev, "id", "");
+                string tool = JsonUtil.Str(ev, "tool", "");
+                string argsJson = "";
+                try
+                {
+                    object argsObj = ev.ContainsKey("args") ? ev["args"] : null;
+                    argsJson = JsonUtil.ToJson(argsObj);
+                }
+                catch { argsJson = "{}"; }
+                bool allow = false;
+                bool remember = false;
+                using (ApprovalForm dlg = new ApprovalForm(tool, argsJson))
+                {
+                    DialogResult dr = dlg.ShowDialog(this);
+                    allow = dr == DialogResult.OK;
+                    remember = dlg.Remember;
+                }
+                AddInLog.Write("Aprobación " + tool + " -> " + allow + " (recordar=" + remember + ")");
+                try { await _gateway.PostApprovalAsync(id, allow, remember); }
+                catch (Exception ex) { AppendError("No se pudo enviar la aprobación: " + ex.Message); }
+            }
+            else if (type == "error")
+            {
+                AppendError(JsonUtil.Str(ev, "message", "Error desconocido"));
+                SetStatus("Error");
+            }
+            else if (type == "done")
+            {
+                SetStatus("Listo.");
+            }
+        }
+
+        private void AppendWelcome()
+        {
+            AppendRich("TIAgent AI", _roleColor, new Font("Segoe UI", 14f, FontStyle.Bold));
+            AppendRich("\nAgente IA para TIA Portal V21 con DeepSeek, Claude y Gemini.\n", _muted, _baseFont);
+            AppendRich("Pregúntame por el proyecto abierto. La escritura está desactivada hasta que marques «Permitir cambios»; cada modificación pedirá confirmación.\n", _muted, _baseFont);
+            _lastWasNewline = true;
+        }
+
+        private void AppendRich(string text, Color color, Font font)
+        {
+            if (_closing || _transcript == null || _transcript.IsDisposed) return;
+            if (string.IsNullOrEmpty(text)) return;
+            try
+            {
+                _transcript.SelectionStart = _transcript.TextLength;
+                _transcript.SelectionLength = 0;
+                _transcript.SelectionColor = color;
+                _transcript.SelectionFont = font;
+                _transcript.AppendText(text);
+                _transcript.SelectionColor = _transcript.ForeColor;
+                _transcript.SelectionFont = _baseFont;
+                _lastWasNewline = text[text.Length - 1] == '\n';
+                _transcript.ScrollToCaret();
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+
+        private void EnsureBlankLine()
+        {
+            if (_transcript == null || _transcript.TextLength == 0) return;
+            if (!_lastWasNewline) AppendRich("\n", _textColor, _baseFont);
+            AppendRich("\n", _textColor, _baseFont);
+        }
+
+        private void AppendUser(string text)
+        {
+            EnsureBlankLine();
+            AppendRich("Tú\n", _roleColor, _boldFont);
+            AppendRich(text + "\n", _textColor, _baseFont);
+        }
+
+        private void AppendAssistantDelta(string delta)
+        {
+            if (string.IsNullOrEmpty(delta)) return;
+            if (!_assistantStarted)
+            {
+                EnsureBlankLine();
+                AppendRich("TIAgent AI\n", _roleColor, _boldFont);
+                _assistantStarted = true;
+            }
+            AppendRich(delta, _textColor, _baseFont);
+        }
+
+        private void AppendToolCall(string name, string argsJson)
+        {
+            EnsureBlankLine();
+            string a = argsJson ?? "";
+            if (a.Length > 700) a = a.Substring(0, 700) + "…";
+            AppendRich("▸ " + name + (a.Length > 0 ? " " + a : "") + "\n", _muted, _monoFont);
+        }
+
+        private void AppendToolResult(string name, string summary, bool ok)
+        {
+            EnsureBlankLine();
+            string s = summary ?? "";
+            if (s.Length > 700) s = s.Substring(0, 700) + "…";
+            AppendRich((ok ? "✓ " : "✗ ") + name + (s.Length > 0 ? ": " + s : "") + "\n", ok ? _okColor : _errColor, _monoFont);
+        }
+
+        private void AppendError(string message)
+        {
+            if (_closing) return;
+            EnsureBlankLine();
+            AppendRich("Error: " + message + "\n", _errColor, _baseFont);
+            AddInLog.Write("Error mostrado: " + message);
+        }
+
+        private async Task OpenSettingsAsync()
+        {
+            if (_busy) return;
+            try
+            {
+                ProviderInfo current = CurrentProvider();
+                string selectedId = current != null ? current.Id : "";
+                using (SettingsForm dlg = new SettingsForm(new List<ProviderInfo>(_providers), selectedId, _gateway))
+                {
+                    DialogResult dr = dlg.ShowDialog(this);
+                    if (dr == DialogResult.OK)
+                    {
+                        await ReloadConfigAsync(false);
+                        SetStatus("Configuración guardada.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("Settings error: " + ex);
+                MessageBox.Show(this, "Error abriendo la configuración: " + ex.Message, "TIAgent AI",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private async Task ResetChatAsync()
+        {
+            if (_busy) return;
+            try
+            {
+                await _gateway.PostResetAsync();
+                _transcript.Clear();
+                _lastWasNewline = false;
+                _assistantStarted = false;
+                AppendWelcome();
+                SetStatus("Listo. Chat nuevo.");
+            }
+            catch (Exception ex)
+            {
+                AppendError("No se pudo iniciar un chat nuevo: " + ex.Message);
+            }
+        }
+
+        private async Task RefreshAsync()
+        {
+            if (_busy) return;
+            try
+            {
+                SetStatus("Comprobando gateway…");
+                if (!await _gateway.IsHealthyAsync(1200))
+                {
+                    await InitializeAsync();
+                    return;
+                }
+                await ReloadConfigAsync(true);
+                SetStatus("Listo.");
+            }
+            catch (Exception ex)
+            {
+                AppendError("No se pudo actualizar el estado: " + ex.Message);
+            }
+        }
+
+        private void OnFormClosing(object sender, FormClosingEventArgs e)
+        {
+            _closing = true;
+            try { if (_cts != null) _cts.Cancel(); } catch { }
+            try { if (_chatResponse != null) _chatResponse.Dispose(); } catch { }
+        }
+    }
+}

@@ -1,0 +1,16 @@
+﻿{
+  "port": 47822,
+  "defaultProvider": "mock",
+  "providers": {
+    "mock": {
+      "label": "Mock LLM (pruebas)",
+      "baseUrl": "http://127.0.0.1:47900",
+      "apiKey": "test-key",
+      "models": ["mock-1"],
+      "defaultModel": "mock-1",
+      "maxTokens": 1024
+    }
+  },
+  "maxToolIterations": 24,
+  "maxToolResultChars": 20000
+}

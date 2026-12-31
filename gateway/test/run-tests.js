@@ -1,0 +1,158 @@
+'use strict';
+
+// Test de integración del gateway con un LLM simulado (mock) y el TIA MCP real.
+//   node test/run-tests.js [puertoGateway=47822]
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const PORT = parseInt(process.argv[2] || '47822', 10);
+const BASE = 'http://127.0.0.1:' + PORT;
+let failures = 0;
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function post(pathname, body) {
+  const res = await fetch(BASE + pathname, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) { /* ignore */ }
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' en ' + pathname + ': ' + (json && json.error ? json.error : text.slice(0, 300)));
+  return json;
+}
+async function get(pathname) {
+  const res = await fetch(BASE + pathname, { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' en ' + pathname);
+  return res.json();
+}
+async function waitTia(timeoutMs) {
+  const end = Date.now() + timeoutMs;
+  let last = null;
+  while (Date.now() < end) {
+    try {
+      const cfg = await get('/api/config');
+      last = cfg.tia;
+      if (cfg.tia && cfg.tia.connected) return cfg.tia;
+      if (cfg.tia && cfg.tia.running === false && cfg.tia.reason && Date.now() > end - timeoutMs + 15000) {
+        // sigue esperando: el proceso TIA MCP puede tardar en arrancar
+      }
+    } catch (e) { last = { error: e.message }; }
+    await sleep(1000);
+  }
+  throw new Error('TIA no conectado tras ' + timeoutMs + ' ms: ' + JSON.stringify(last));
+}
+
+async function chat(message, approve, expectApproval) {
+  const events = [];
+  const result = { text: '', events: events, approvals: [], tools: [], toolResults: [], errors: [], done: false };
+  const res = await fetch(BASE + '/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: message, provider: 'mock', model: 'mock-1' }),
+  });
+  if (!res.ok) {
+    let t = await res.text();
+    throw new Error('chat HTTP ' + res.status + ': ' + t.slice(0, 500));
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let idx;
+    while ((idx = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 2);
+      for (const line of block.split('\n')) {
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (!data) continue;
+        let ev;
+        try { ev = JSON.parse(data); } catch (e) { continue; }
+        events.push(ev);
+        if (ev.type === 'text_delta') result.text += ev.delta || '';
+        if (ev.type === 'tool_call') result.tools.push(ev.name);
+        if (ev.type === 'tool_result') result.toolResults.push(ev);
+        if (ev.type === 'approval_request') {
+          result.approvals.push(ev);
+          await sleep(150);
+          await post('/api/approval', { id: ev.id, allow: Boolean(approve), remember: false });
+        }
+        if (ev.type === 'error') result.errors.push(ev.message);
+        if (ev.type === 'done') result.done = true;
+      }
+    }
+  }
+  return result;
+}
+
+async function scenario(name, opts) {
+  await post('/api/reset', {});
+  await post('/api/mode', { allowWrite: opts.mode === 'write' });
+  const r = await chat(opts.message, opts.approve, opts.expectApproval);
+  const ok = [];
+  const bad = [];
+  function check(desc, cond) { (cond ? ok : bad).push(desc); }
+  check('terminado', r.done);
+  check('sin errores de gateway', r.errors.length === 0);
+  if (opts.expectTools) {
+    for (const t of opts.expectTools) check('llama a ' + t, r.tools.includes(t));
+  }
+  if (opts.expectApproval) {
+    check('pide aprobación', r.approvals.length >= 1);
+    if (r.approvals.length) check('aprobación de la herramienta esperada', r.approvals[0].tool === opts.expectApproval);
+  } else {
+    check('no pide aprobación', r.approvals.length === 0);
+  }
+  if (opts.expectToolOk !== undefined) {
+    const last = r.toolResults[r.toolResults.length - 1];
+    if (r.toolResults.length) check('resultado de herramienta ok=' + opts.expectToolOk, last.ok === opts.expectToolOk);
+    else check('hay resultado de herramienta', false);
+  }
+  if (opts.expectBlocked) {
+    const anyErr = r.toolResults.some((x) => !x.ok && /solo lectura/i.test(x.summary || ''));
+    check('bloquea escritura en solo lectura', anyErr);
+  }
+  if (opts.verifyFile) check('archivo SCL creado', fs.existsSync(opts.verifyFile));
+  if (opts.expectTextIncludes) check('respuesta contiene "' + opts.expectTextIncludes + '"', r.text.includes(opts.expectTextIncludes));
+  console.log('\n=== ' + name + ' ===');
+  console.log('tools:', r.tools.join(', ') || '(ninguna)');
+  console.log('aprobaciones:', r.approvals.map((a) => a.tool).join(', ') || '(ninguna)');
+  console.log('tool results:', r.toolResults.map((t) => t.name + ':' + (t.ok ? 'ok' : 'ERR')).join(', ') || '(ninguno)');
+  console.log('errores:', r.errors.join(' | ') || '(ninguno)');
+  console.log('texto final:', (r.text || '').replace(/\s+/g, ' ').slice(0, 400));
+  console.log('checks OK:', ok.join('; ') || '(ninguno)');
+  if (bad.length) { failures += bad.length; console.log('CHECK FALLIDOS:', bad.join('; ')); }
+  else console.log('ESCENARIO OK');
+  return r;
+}
+
+(async () => {
+  try {
+    console.log('Gateway:', BASE);
+    const tia = await waitTia(90000);
+    console.log('TIA conectado:', JSON.stringify(tia));
+    const scl = path.join(os.tmpdir(), 'TIAgentAI_mock_test.scl');
+    try { fs.unlinkSync(scl); } catch (e) { /* no existía */ }
+    await scenario('1. Solo lectura: árbol del proyecto', { mode: 'read', message: 'dame el arbol del proyecto', approve: true, expectTools: ['GetProjectTree'], expectToolOk: true });
+    await scenario('2. Escritura con aprobación: fichero SCL', { mode: 'write', message: 'crea un archivo scl de prueba', approve: true, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile', expectToolOk: true, verifyFile: scl });
+    await scenario('3. Solo lectura: intento de guardar bloqueado', { mode: 'read', message: 'intenta guardar el proyecto', approve: true, expectTools: ['SaveProject'], expectBlocked: true, expectToolOk: false });
+    await scenario('4. Escritura: compilar (sin aprobación extra)', { mode: 'write', message: 'compila el plc', approve: true, expectTools: ['CompileAndDiagnosePlc'], expectToolOk: true });
+    await scenario('5. Solo lectura: tags (herramienta no-lite)', { mode: 'read', message: 'dame las tags', approve: true, expectTools: ['GetPlcTags'], expectToolOk: true });
+    await scenario('6. Varias herramientas en un turno', { mode: 'read', message: 'haz varias comprobaciones', approve: true, expectTools: ['GetProjectTree', 'GetSoftwareTree'], expectToolOk: true });
+    await scenario('7. Escritura denegada', { mode: 'write', message: 'crea otro archivo scl', approve: false, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile' });
+  } catch (e) {
+    failures++;
+    console.error('\nFALLO GENERAL:', e && e.stack ? e.stack : e);
+  }
+  console.log('\n=========================================');
+  console.log(failures === 0 ? 'TODOS LOS CHECKS PASARON' : 'FALLOS: ' + failures);
+  process.exit(failures === 0 ? 0 : 1);
+})();

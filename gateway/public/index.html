@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIAgent AI · DeepSeek / Claude / Gemini</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #111c33; --panel2: #18243d; --line: #26344f;
+    --text: #e6edf7; --muted: #94a3b8; --accent: #38bdf8; --accent2: #0ea5e9;
+    --user: #1d4ed8; --assistant: #1e293b; --tool: #1a2b22; --error: #7f1d1d;
+    --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #121e36, #0f172a);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .title { font-weight: 700; font-size: 16px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+  .logo { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg,#0ea5e9,#22d3ee); display: grid; place-items: center; color: #06283d; font-weight: 800; }
+  .grow { flex: 1 1 auto; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; display: inline-block; box-shadow: 0 0 0 3px rgba(100,116,139,.15); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(34,197,94,.18); }
+  .dot.off { background: var(--bad); box-shadow: 0 0 0 3px rgba(239,68,68,.18); }
+  .tia-status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tia-status b { color: #cbd5e1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 260px; white-space: nowrap; }
+  select, input[type=text], input[type=password], textarea, button {
+    font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 9px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent2); box-shadow: 0 0 0 2px rgba(14,165,233,.18); }
+  button { cursor: pointer; transition: background .12s, border-color .12s; }
+  button:hover:not(:disabled) { background: #213451; border-color: #36506f; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent2); border-color: var(--accent2); color: #04202f; font-weight: 700; }
+  button.primary:hover:not(:disabled) { background: #38bdf8; border-color: #38bdf8; }
+  button.danger { background: #7f1d1d; border-color: #991b1b; color: #fee2e2; }
+  button.ghost { background: transparent; }
+  .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #messages { flex: 1 1 auto; overflow-y: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+  .msg { max-width: 94%; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; line-height: 1.42; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: var(--user); border-color: #2563eb; color: #eff6ff; max-width: 86%; }
+  .msg.assistant { align-self: flex-start; background: var(--assistant); }
+  .msg.tool { align-self: flex-start; background: var(--tool); border-color: #23402e; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; padding: 6px 10px; max-width: 96%; }
+  .msg.tool.err { background: #3b1212; border-color: #7f1d1d; }
+  .msg.error { align-self: stretch; background: #3b1212; border-color: #7f1d1d; color: #fecaca; }
+  .msg .meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; font-family: "Segoe UI", sans-serif; }
+  .msg.tool .meta { color: #86efac; }
+  .msg.tool.err .meta { color: #fca5a5; }
+  .msg details { margin: 4px 0 0; }
+  .msg summary { cursor: pointer; color: var(--muted); font-size: 12px; user-select: none; }
+  .msg pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; background: #0b1220; border: 1px solid #22314a; border-radius: 8px; padding: 8px; max-height: 300px; overflow: auto; font-family: Consolas, monospace; font-size: 12px; }
+  .msg .thinking { color: #a5b4fc; font-size: 12px; border-left: 2px solid #4f46e5; padding-left: 8px; margin: 4px 0 8px; white-space: pre-wrap; }
+  .empty { color: var(--muted); text-align: center; margin: auto; padding: 24px; font-size: 15px; line-height: 1.6; }
+  .composer { border-top: 1px solid var(--line); padding: 10px 14px 12px; background: #0c1527; display: flex; flex-direction: column; gap: 6px; }
+  .composer .row { align-items: flex-end; }
+  #input { flex: 1 1 auto; min-height: 42px; max-height: 160px; resize: vertical; line-height: 1.35; }
+  .statusline { color: var(--muted); font-size: 12px; min-height: 18px; display: flex; align-items: center; gap: 8px; }
+  .spinner { width: 12px; height: 12px; border: 2px solid #334155; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; display: none; }
+  .spinner.on { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid #334155; border-radius: 12px; padding: 0; width: min(620px, 92vw); box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+  dialog::backdrop { background: rgba(2,6,23,.7); backdrop-filter: blur(2px); }
+  .dlg-head { padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  .dlg-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .dlg-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .warn { color: #fde68a; font-size: 12px; line-height: 1.45; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.ok { color: #86efac; border-color: #166534; background: #052e16; }
+  .badge.bad { color: #fca5a5; border-color: #7f1d1d; background: #2a0a0a; }
+  .check { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #cbd5e1; user-select: none; }
+  .check input { accent-color: var(--accent2); width: 15px; height: 15px; }
+  pre.args { white-space: pre-wrap; overflow-wrap: anywhere; background: #0b1220; border: 1px solid #22314a; border-radius: 8px; padding: 9px; max-height: 260px; overflow: auto; font-family: Consolas, monospace; font-size: 12px; margin: 0; }
+  .mobile-hidden { }
+  @media (max-width: 720px) { .title { font-size: 14px; } .tia-status b { max-width: 150px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div class="title"><span class="logo">TA</span><span>TIAgent AI</span><span class="badge" id="verBadge">v0.1</span></div>
+    <div class="grow"></div>
+    <div class="tia-status"><span class="dot" id="tiaDot"></span><span id="tiaText">Comprobando TIA…</span></div>
+    <button class="ghost" id="refreshBtn" title="Actualizar estado de TIA">↻</button>
+  </div>
+  <div class="row">
+    <span class="label">Modelo</span>
+    <select id="provider" title="Proveedor"></select>
+    <input id="model" list="modelList" type="text" placeholder="modelo" style="width: 210px;" spellcheck="false" autocomplete="off">
+    <datalist id="modelList"></datalist>
+    <span class="grow"></span>
+    <label class="check" title="Las herramientas de escritura pedirán confirmación salvo 'recordar'">
+      <input type="checkbox" id="allowWrite"> Permitir cambios en el proyecto
+    </label>
+    <button id="newChatBtn" title="Borrar la conversación actual">Nuevo chat</button>
+    <button id="settingsBtn">Configurar claves</button>
+  </div>
+</header>
+<main>
+  <div id="messages"><div class="empty">Pregunta lo que quieras sobre el proyecto abierto en TIA Portal.<br>Ejemplos: «muéstrame el árbol de dispositivos», «crea una FB en SCL para…», «¿por qué falla la compilación?».</div></div>
+  <div class="composer">
+    <div class="row">
+      <textarea id="input" placeholder="Escribe al agente…  (Ctrl+Enter para enviar)"></textarea>
+      <button class="primary" id="sendBtn" style="min-height: 42px; padding: 8px 18px;">Enviar</button>
+    </div>
+    <div class="statusline"><span class="spinner" id="spinner"></span><span id="statusText">Listo.</span></div>
+  </div>
+</main>
+
+<dialog id="approvalDialog">
+  <div class="dlg-head"><span>El agente quiere modificar el proyecto</span><span class="badge bad">Requiere aprobación</span></div>
+  <div class="dlg-body">
+    <div class="hint">Revisa la herramienta y sus argumentos. Si la apruebas, el agente la ejecutará sobre el proyecto abierto en TIA Portal.</div>
+    <div><span class="label">Herramienta</span><div style="font-family: Consolas, monospace; font-size: 14px; margin-top: 3px;" id="apprTool"></div></div>
+    <div><span class="label">Argumentos</span><pre class="args" id="apprArgs"></pre></div>
+    <label class="check"><input type="checkbox" id="apprRemember"> Recordar esta herramienta durante este chat</label>
+  </div>
+  <div class="dlg-foot">
+    <button id="apprDeny" class="danger">Denegar</button>
+    <button id="apprAllow" class="primary">Permitir</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog">
+  <div class="dlg-head"><span>Configurar proveedor</span><span class="badge" id="keyBadge"></span></div>
+  <div class="dlg-body">
+    <div class="field"><label>Proveedor</label><select id="setProvider"></select></div>
+    <div class="field"><label>Clave API</label><input type="password" id="setKey" placeholder="Déjalo vacío para conservar la clave actual" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><label class="check"><input type="checkbox" id="setClearKey"> Borrar la clave guardada</label><button id="setTestKey" class="ghost" style="margin-left:auto;">Ver estado</button></div>
+    <div class="field"><label>Base URL</label><input type="text" id="setBase" spellcheck="false" autocomplete="off"></div>
+    <div class="field"><label>Modelos (separados por comas)</label><input type="text" id="setModels" spellcheck="false" autocomplete="off"></div>
+    <div class="field"><label>Modelo por defecto</label><input type="text" id="setDefaultModel" spellcheck="false" autocomplete="off"></div>
+    <div class="hint" id="settingsHint">Las claves se guardan solo en este equipo, en <code>config.json</code> de TIAgentAI. No se envían a Siemens; sí al proveedor cuando conversas con él.</div>
+  </div>
+  <div class="dlg-foot">
+    <button id="setCancel">Cancelar</button>
+    <button id="setSave" class="primary">Guardar</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const messagesEl = $('messages');
+  let cfg = null;
+  let busy = false;
+  let currentAssistant = null;
+  let currentThinking = null;
+  let pendingApproval = null;
+  let lastStatus = '';
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+  function addMessage(role, text) {
+    const e = el('div', 'msg ' + role);
+    e.textContent = text;
+    messagesEl.appendChild(e);
+    scrollBottom();
+    return e;
+  }
+  function clearEmpty() {
+    const em = messagesEl.querySelector('.empty');
+    if (em) em.remove();
+  }
+  function setStatus(text, spinning) {
+    lastStatus = text || '';
+    $('statusText').textContent = lastStatus;
+    $('spinner').classList.toggle('on', Boolean(spinning));
+  }
+  function newAssistant() {
+    clearEmpty();
+    const e = el('div', 'msg assistant');
+    const meta = el('div', 'meta', 'Agente');
+    e.appendChild(meta);
+    const body = el('div');
+    e.appendChild(body);
+    messagesEl.appendChild(e);
+    currentAssistant = body;
+    currentThinking = null;
+    scrollBottom();
+    return e;
+  }
+  function appendAssistantText(t) {
+    if (!currentAssistant) newAssistant();
+    currentAssistant.appendChild(document.createTextNode(t));
+    scrollBottom();
+  }
+  function appendThinking(t) {
+    if (!currentAssistant) newAssistant();
+    if (!currentThinking) {
+      const details = el('details');
+      const summary = el('summary', '', 'Razonamiento');
+      const body = el('div', 'thinking');
+      details.appendChild(summary);
+      details.appendChild(body);
+      // Lo insertamos antes del texto final si es posible.
+      currentAssistant.parentElement.insertBefore(details, currentAssistant);
+      currentThinking = body;
+    }
+    currentThinking.textContent += t;
+    scrollBottom();
+  }
+  function addToolRow(ev, kind) {
+    clearEmpty();
+    const ok = ev.ok !== false;
+    const e = el('div', 'msg tool' + (ok ? '' : ' err'));
+    const meta = el('div', 'meta', (kind === 'call' ? '🔧 ' : (ok ? '✓ ' : '✗ ')) + ev.name);
+    e.appendChild(meta);
+    if (kind === 'call') {
+      const pre = el('pre', '', JSON.stringify(ev.args || {}, null, 2));
+      const details = el('details');
+      details.appendChild(el('summary', '', 'Ver argumentos'));
+      details.appendChild(pre);
+      e.appendChild(details);
+    } else {
+      e.appendChild(el('div', '', ev.summary || (ok ? 'ok' : 'error')));
+    }
+    messagesEl.appendChild(e);
+    scrollBottom();
+  }
+  function addError(text) {
+    clearEmpty();
+    messagesEl.appendChild(el('div', 'msg error', text));
+    scrollBottom();
+  }
+
+  function updateTia() {
+    if (!cfg) return;
+    const t = cfg.tia || {};
+    const dot = $('tiaDot');
+    dot.className = 'dot ' + (t.connected ? 'on' : 'off');
+    let txt = t.connected ? ('TIA conectado' + (t.project ? ' · ' : '')) : (t.running ? 'TIA no accesible' : 'TIA no abierto');
+    const span = $('tiaText');
+    span.textContent = '';
+    span.appendChild(document.createTextNode(txt));
+    if (t.connected && t.project) {
+      const b = el('b', '', t.project);
+      span.appendChild(b);
+    } else if (t.reason) {
+      span.appendChild(document.createTextNode(' · ' + t.reason));
+    }
+    if ($('verBadge')) $('verBadge').textContent = 'v' + (cfg.version || '?');
+  }
+
+  function fillProviders(selectId, selectedId) {
+    const sel = $(selectId);
+    sel.innerHTML = '';
+    (cfg.config.providers || []).forEach((p) => {
+      const o = el('option', '', (p.label || p.id) + (p.hasKey ? '' : '  (sin clave)'));
+      o.value = p.id;
+      sel.appendChild(o);
+    });
+    if (selectedId && cfg.config.providers.some((p) => p.id === selectedId)) sel.value = selectedId;
+  }
+  function providerById(id) {
+    return (cfg && cfg.config && cfg.config.providers || []).find((p) => p.id === id);
+  }
+  function applyProvider(id) {
+    const p = providerById(id);
+    if (!p) return;
+    const input = $('model');
+    input.value = p.defaultModel || (p.models && p.models[0]) || '';
+    const dl = $('modelList');
+    dl.innerHTML = '';
+    (p.models || []).forEach((m) => { const o = el('option'); o.value = m; dl.appendChild(o); });
+  }
+  function applyConfig(newCfg) {
+    cfg = newCfg;
+    const sel = $('provider');
+    const prev = sel.value || (cfg.config.defaultProvider || '');
+    fillProviders('provider', prev);
+    if (!sel.value) sel.value = cfg.config.defaultProvider || (cfg.config.providers[0] && cfg.config.providers[0].id) || '';
+    const keepModel = $('model').value;
+    applyProvider(sel.value);
+    if (keepModel) $('model').value = keepModel;
+    $('allowWrite').checked = Boolean(cfg.allowWrite);
+    updateTia();
+  }
+
+  async function loadConfig() {
+    try {
+      const res = await fetch('/api/config', { cache: 'no-store' });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || 'Error de configuración');
+      applyConfig(j);
+    } catch (e) {
+      $('tiaDot').className = 'dot off';
+      $('tiaText').textContent = 'Gateway no responde';
+      addError('No se pudo leer la configuración: ' + (e.message || e));
+    }
+  }
+
+  function setBusy(v) {
+    busy = v;
+    $('sendBtn').disabled = v;
+    $('input').disabled = v;
+    $('newChatBtn').disabled = v;
+    $('provider').disabled = v;
+    $('model').disabled = v;
+    $('settingsBtn').disabled = v;
+    $('refreshBtn').disabled = v;
+    $('allowWrite').disabled = v;
+    if (!v) setStatus('Listo.', false);
+  }
+
+  async function send() {
+    if (busy) return;
+    const text = $('input').value.trim();
+    if (!text) return;
+    const provider = $('provider').value;
+    const p = providerById(provider);
+    if (p && !p.hasKey) {
+      addError('El proveedor ' + (p.label || provider) + ' no tiene clave API. Configúrala en "Configurar claves".');
+      openSettings(provider);
+      return;
+    }
+    clearEmpty();
+    const userEl = addMessage('user', text);
+    $('input').value = '';
+    currentAssistant = null;
+    setBusy(true);
+    setStatus('Enviando…', true);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, provider: provider, model: $('model').value.trim() }),
+      });
+      if (!res.ok) {
+        let detail = 'HTTP ' + res.status;
+        try { const j = await res.json(); detail = j.error || detail; } catch (e) {}
+        addError(detail);
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf('\n\n')) >= 0) {
+          const block = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          const dataLines = block.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim());
+          for (const line of dataLines) {
+            if (!line) continue;
+            let ev;
+            try { ev = JSON.parse(line); } catch (e) { continue; }
+            handleEvent(ev);
+          }
+        }
+      }
+    } catch (e) {
+      addError('Error de red con el gateway: ' + (e.message || e));
+    } finally {
+      setBusy(false);
+      const ad = $('approvalDialog');
+      if (ad.open) ad.close();
+      // refresca el estado de TIA tras la sesión
+      loadConfig();
+    }
+  }
+
+  function handleEvent(ev) {
+    if (!ev || !ev.type) return;
+    switch (ev.type) {
+      case 'status':
+        setStatus(ev.text || '', true);
+        break;
+      case 'text_delta':
+        currentAssistant = currentAssistant || null;
+        appendAssistantText(ev.delta || '');
+        break;
+      case 'thinking_delta':
+        appendThinking(ev.delta || '');
+        break;
+      case 'tool_call':
+        addToolRow(ev, 'call');
+        currentAssistant = null;
+        currentThinking = null;
+        setStatus('Ejecutando ' + ev.name + '…', true);
+        break;
+      case 'tool_result':
+        addToolRow(ev, 'result');
+        setStatus('Listo.', true);
+        break;
+      case 'approval_request':
+        pendingApproval = ev;
+        $('apprTool').textContent = ev.tool;
+        $('apprArgs').textContent = JSON.stringify(ev.args || {}, null, 2);
+        $('apprRemember').checked = false;
+        $('apprAllow').disabled = false; $('apprDeny').disabled = false;
+        $('approvalDialog').showModal();
+        break;
+      case 'approval_result':
+        if (pendingApproval && ev.id === pendingApproval.id) {
+          pendingApproval = null;
+          const ad = $('approvalDialog');
+          if (ad.open) ad.close();
+        }
+        break;
+      case 'error':
+        addError(ev.message || 'Error desconocido');
+        setStatus('Error.', false);
+        break;
+      case 'done':
+        setBusy(false);
+        setStatus('Listo.', false);
+        break;
+      default:
+        break;
+    }
+  }
+
+  async function postApproval(allow) {
+    if (!pendingApproval) return;
+    const p = pendingApproval;
+    $('apprAllow').disabled = true; $('apprDeny').disabled = true;
+    try {
+      const res = await fetch('/api/approval', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: p.id, allow: Boolean(allow), remember: Boolean($('apprRemember').checked) }),
+      });
+      if (!res.ok) {
+        let d = 'Error'; try { d = (await res.json()).error || d; } catch (e) {}
+        addError('No se pudo enviar la aprobación: ' + d);
+      }
+    } catch (e) {
+      addError('No se pudo enviar la aprobación: ' + (e.message || e));
+    }
+  }
+
+  function openSettings(providerId) {
+    fillProviders('setProvider', providerId || $('provider').value);
+    const p = providerById($('setProvider').value);
+    applySettingsFields(p);
+    $('settingsDialog').showModal();
+  }
+  function applySettingsFields(p) {
+    if (!p) return;
+    $('setKey').value = '';
+    $('setClearKey').checked = false;
+    $('setBase').value = p.baseUrl || '';
+    $('setModels').value = (p.models || []).join(', ');
+    $('setDefaultModel').value = p.defaultModel || '';
+    $('keyBadge').textContent = p.hasKey ? 'Clave configurada' : 'Sin clave';
+    $('keyBadge').className = 'badge ' + (p.hasKey ? 'ok' : 'bad');
+    $('settingsHint').textContent = 'Claves: ' + (p.hasKey ? 'configurada' : 'no configurada') + (p.apiKeyEnv ? ' (o variable ' + p.apiKeyEnv + ')' : '') + '. Se guardan solo en este equipo.';
+  }
+  async function saveSettings() {
+    const provider = $('setProvider').value;
+    const models = $('setModels').value.split(',').map((s) => s.trim()).filter(Boolean);
+    const body = {
+      provider: provider,
+      baseUrl: $('setBase').value.trim(),
+      models: models,
+      defaultModel: $('setDefaultModel').value.trim(),
+      clearKey: $('setClearKey').checked,
+    };
+    if ($('setKey').value.trim() !== '') body.apiKey = $('setKey').value.trim();
+    try {
+      const res = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+      $('settingsDialog').close();
+      const current = $('provider').value;
+      applyConfig({ ok: true, version: cfg.version, config: j.config, allowWrite: j.allowWrite, tia: j.tia, logFile: cfg.logFile, configFile: cfg.configFile });
+      $('provider').value = current;
+      applyProvider(current);
+      addMessage('assistant', 'Configuración guardada para ' + (providerById(provider) ? providerById(provider).label : provider) + '.');
+    } catch (e) {
+      addError('No se pudo guardar la configuración: ' + (e.message || e));
+    }
+  }
+
+  // Eventos UI
+  $('sendBtn').addEventListener('click', send);
+  $('input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); }
+  });
+  $('provider').addEventListener('change', () => applyProvider($('provider').value));
+  $('newChatBtn').addEventListener('click', async () => {
+    if (busy) return;
+    try {
+      const res = await fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || 'Error');
+      messagesEl.innerHTML = '<div class="empty">Chat nuevo. ¿Qué quieres hacer con el proyecto?</div>';
+      setStatus('Listo.', false);
+    } catch (e) { addError('No se pudo iniciar un chat nuevo: ' + (e.message || e)); }
+  });
+  $('settingsBtn').addEventListener('click', () => openSettings());
+  $('setProvider').addEventListener('change', () => applySettingsFields(providerById($('setProvider').value)));
+  $('setCancel').addEventListener('click', () => $('settingsDialog').close());
+  $('setSave').addEventListener('click', saveSettings);
+  $('setTestKey').addEventListener('click', () => {
+    const p = providerById($('setProvider').value);
+    if (p) $('keyBadge').textContent = p.hasKey ? 'Clave configurada' : 'Sin clave';
+  });
+  $('apprAllow').addEventListener('click', () => postApproval(true));
+  $('apprDeny').addEventListener('click', () => postApproval(false));
+  $('approvalDialog').addEventListener('cancel', (e) => { e.preventDefault(); postApproval(false); });
+  $('allowWrite').addEventListener('change', async () => {
+    try {
+      const res = await fetch('/api/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowWrite: $('allowWrite').checked }) });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || 'Error');
+    } catch (e) {
+      $('allowWrite').checked = !$('allowWrite').checked;
+      addError('No se pudo cambiar el modo: ' + (e.message || e));
+    }
+  });
+  $('refreshBtn').addEventListener('click', loadConfig);
+
+  loadConfig();
+  setStatus('Listo.', false);
+})();
+</script>
+</body>
+</html>

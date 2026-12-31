@@ -1,0 +1,34 @@
+# Build / publish temporales
+addin/bin/
+addin/publish.log
+addin/compile_full.log
+addin/_*.ps1
+addin/Utilities.il
+addin/module.json
+*.pdb
+*.obj
+
+# Runtime
+gateway/node_modules/
+gateway/logs/
+logs/
+*.log
+
+# Capturas de depuración (las capturas de documentación están en docs/screenshots/)
+docs/screenshots_raw/
+test/*.png
+test/*.tmp
+test/logs/
+test/plan_*.json
+test/*transcript*.json
+test/*stderr*.log
+
+# Configuración local con claves
+config.json
+*.secret
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vs/

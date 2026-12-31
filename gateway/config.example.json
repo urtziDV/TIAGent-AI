@@ -1,0 +1,41 @@
+{
+  "port": 47821,
+  "host": "127.0.0.1",
+  "defaultProvider": "deepseek",
+  "providers": {
+    "deepseek": {
+      "label": "DeepSeek",
+      "baseUrl": "https://api.deepseek.com",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "models": ["deepseek-chat", "deepseek-reasoner", "deepseek-flash", "deepseek-v4-pro"],
+      "defaultModel": "deepseek-chat",
+      "maxTokens": 4096,
+      "extraHeaders": {}
+    },
+    "anthropic": {
+      "label": "Claude",
+      "baseUrl": "https://api.anthropic.com/v1",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "models": ["claude-sonnet-4-6", "claude-opus-5-6", "claude-haiku-4-5"],
+      "defaultModel": "claude-sonnet-4-6",
+      "maxTokens": 4096,
+      "extraHeaders": {}
+    },
+    "google": {
+      "label": "Gemini",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "models": ["gemini-2.5-flash", "gemini-2.5-pro"],
+      "defaultModel": "gemini-2.5-flash",
+      "maxTokens": 4096,
+      "extraHeaders": {}
+    }
+  },
+  "tiaMcp": {
+    "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
+    "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
+    "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
+  },
+  "maxToolIterations": 24,
+  "maxToolResultChars": 20000
+}
