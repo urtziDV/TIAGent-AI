@@ -139,7 +139,7 @@ class TiaMcpClient {
     await this._request('initialize', {
       protocolVersion: '2024-11-05',
       capabilities: {},
-      clientInfo: { name: 'TIAgentAIGateway', version: '0.14.1' },
+      clientInfo: { name: 'TIAgentAIGateway', version: '0.15.0' },
     }, 120000);
     this._send({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
     const res = await this._request('tools/list', {}, 120000);

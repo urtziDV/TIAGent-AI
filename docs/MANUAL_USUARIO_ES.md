@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.14.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.15.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.14.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.15.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -295,6 +295,17 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Los botones tienen estados hover, foco y deshabilitado; se conservan Ctrl+Enter, los atajos, la aprobación y el resto de funciones.
 - El conmutador de idioma sigue en **Más**; el menú contextual de TIA se actualiza al reiniciar y los informes del gateway pueden seguir en español.
 
+### 4.14. Respuestas con Markdown
+
+- El texto del asistente se renderiza en la ventana: títulos, **negritas**, *cursivas*, listas, tablas alineadas, código, citas, enlaces y checkboxes.
+- Se actualiza mientras llega el streaming; no hay que esperar a que termine la respuesta. El historial cargado también se renderiza.
+- Los mensajes del usuario se muestran como texto plano. **Exportar conversación** sigue generando el bloque de texto de la transcripción.
+- Para el renderizado se usa un pequeño componente propio de WinForms, sin dependencias externas; las tablas usan tabuladores nativos.
+
+<p align="center"><img src="screenshots/tia-markdown.png" alt="Respuesta del asistente con Markdown renderizado" width="560"></p>
+
+<p align="center"><em>El asistente con Markdown: título, listas, negritas, código y tabla.</em></p>
+
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -407,7 +418,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.14.1** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.15.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

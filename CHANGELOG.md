@@ -1,5 +1,21 @@
 # Changelog / Cambios
 
+## 0.15.0 — 2026-12-31
+
+### Español
+
+- **Respuestas con Markdown**: el texto del asistente se renderiza en la conversación con títulos, negritas, cursivas, listas, tablas con columnas alineadas, bloques e inline code, citas, enlaces, checkboxes y reglas horizontales.
+- Renderizado incremental durante el streaming, sin duplicar texto, y también en el historial cargado. Los mensajes del usuario siguen en texto plano.
+- Renderizador propio en `MarkdownRenderer.cs`, sin dependencias externas; las tablas usan tabuladores nativos de RichTextBox.
+- Nuevas capturas y GIF de demostración con una respuesta formateada.
+
+### English
+
+- **Markdown answers**: assistant text is rendered in the conversation with headings, bold, italic, lists, aligned tables, fenced and inline code, quotes, links, checkboxes and horizontal rules.
+- Incremental rendering during streaming without duplicated text, and in loaded history. User messages remain plain text.
+- Built-in renderer in `MarkdownRenderer.cs`, no external dependencies; tables use native RichTextBox tabs.
+- New screenshots and demo GIF with a formatted response.
+
 ## 0.14.1 — 2026-12-31
 
 ### Español

@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.14.1** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.15.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.14.1.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.15.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -294,6 +294,17 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - The welcome offers **Summarize project**, **Audit** and **Document**: they fill the text box; they do not send by themselves or change write mode.
 - Buttons have hover, focus and disabled states; Ctrl+Enter, shortcuts, approvals and the other functions are preserved.
 - The language switch remains in **Más**; the TIA context menu updates after restart and gateway reports may remain in Spanish.
+
+### 4.14. Markdown answers
+
+- The assistant text is rendered in the window: headings, **bold**, *italic*, lists, aligned tables, code, quotes, links and checkboxes.
+- It updates while streaming; there is no need to wait for the answer to finish. Loaded history is rendered too.
+- User messages are shown as plain text. **Export conversation** still writes the transcript text block.
+- A small built-in WinForms component renders the text, with no external dependencies; tables use native tab stops.
+
+<p align="center"><img src="screenshots/tia-markdown.png" alt="Assistant answer with rendered Markdown" width="560"></p>
+
+<p align="center"><em>The assistant with Markdown: heading, lists, bold text, code and table.</em></p>
 
 ## 5. Configuration and paths
 

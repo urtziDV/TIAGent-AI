@@ -30,6 +30,10 @@ namespace TIAgentAI
         private bool _assistantStarted;
         private bool _lastWasNewline;
         private readonly StringBuilder _pendingAssistantText = new StringBuilder();
+        private readonly StringBuilder _assistantSegmentMarkdown = new StringBuilder();
+        private MarkdownRenderer _markdownRenderer;
+        private int _assistantSegmentStart = -1;
+        private int _assistantSegmentLength;
         private System.Windows.Forms.Timer _textFlushTimer;
         private bool _closing;
         private bool _tiaConnected;
@@ -193,6 +197,7 @@ namespace TIAgentAI
             _captionFont = new Font(uiFamily, 7.5f, FontStyle.Bold);
             _titleFont = new Font(displayFamily, 15f, FontStyle.Bold);
             _welcomeFont = new Font(displayFamily, 22f, FontStyle.Bold);
+            _markdownRenderer = new MarkdownRenderer(_baseFont, _monoFont, _textColor, _muted, _accent);
 
             Text = "TIAgent AI";
             BackColor = _bg;
@@ -241,6 +246,7 @@ namespace TIAgentAI
             FormClosing += OnFormClosing;
             FormClosed += delegate
             {
+                try { if (_markdownRenderer != null) _markdownRenderer.Dispose(); } catch { }
                 try { if (_gateway != null) _gateway.Dispose(); } catch { }
             };
             AddInLog.Write("ChatForm creado. Gateway=" + _bootstrap.GatewayUrl + " dir=" + _bootstrap.GatewayDir);
@@ -1390,10 +1396,54 @@ namespace TIAgentAI
         {
             if (_pendingAssistantText.Length == 0) return;
             bool follow = IsTranscriptAtBottom();
-            string chunk = _pendingAssistantText.ToString();
+            _assistantSegmentMarkdown.Append(_pendingAssistantText.ToString());
             _pendingAssistantText.Length = 0;
-            AppendRich(chunk, _textColor, _baseFont);
-            if (follow) ScrollTranscriptToEnd();
+            RenderAssistantSegment(follow);
+        }
+
+        private void RenderAssistantSegment(bool follow)
+        {
+            if (_markdownRenderer == null || _transcript == null || _transcript.IsDisposed || _closing) return;
+            if (_assistantSegmentMarkdown.Length == 0) return;
+            try
+            {
+                if (_assistantSegmentStart < 0 || _assistantSegmentStart > _transcript.TextLength)
+                    _assistantSegmentStart = _transcript.TextLength;
+                _transcript.SuspendLayout();
+                try
+                {
+                    if (_assistantSegmentLength > 0 && _assistantSegmentStart + _assistantSegmentLength <= _transcript.TextLength)
+                    {
+                        bool wasReadOnly = _transcript.ReadOnly;
+                        _transcript.ReadOnly = false;
+                        _transcript.Select(_assistantSegmentStart, _assistantSegmentLength);
+                        _transcript.SelectedText = "";
+                        _transcript.ReadOnly = wasReadOnly;
+                    }
+                    _transcript.Select(_transcript.TextLength, 0);
+                    _markdownRenderer.Render(_transcript, _assistantSegmentMarkdown.ToString());
+                    _assistantSegmentLength = _transcript.TextLength - _assistantSegmentStart;
+                    _lastWasNewline = _transcript.TextLength == 0 || _transcript.Text[_transcript.TextLength - 1] == '\n';
+                    _transcript.Select(_transcript.TextLength, 0);
+                    _transcript.SelectionFont = _baseFont;
+                    _transcript.SelectionColor = _textColor;
+                    if (follow) ScrollTranscriptToEnd();
+                }
+                finally
+                {
+                    _transcript.ResumeLayout(false);
+                }
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+
+        private void FinishAssistantSegment()
+        {
+            FlushAssistantText();
+            _assistantSegmentMarkdown.Length = 0;
+            _assistantSegmentStart = -1;
+            _assistantSegmentLength = 0;
         }
 
         private void AppendWelcome()
@@ -1557,7 +1607,7 @@ namespace TIAgentAI
         private void AppendUser(string text)
         {
             HideWelcome();
-            FlushAssistantText();
+            FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             AppendRich(UiText.T("Tú") + "\n", _roleColor, _boldFont);
@@ -1571,7 +1621,7 @@ namespace TIAgentAI
             if (string.IsNullOrEmpty(delta)) return;
             if (!_assistantStarted)
             {
-                FlushAssistantText();
+                FinishAssistantSegment();
                 bool follow = IsTranscriptAtBottom();
                 EnsureBlankLine();
                 AppendRich("TIAgent AI\n", _roleColor, _boldFont);
@@ -1585,7 +1635,7 @@ namespace TIAgentAI
         private void AppendToolCall(string name, string argsJson)
         {
             HideWelcome();
-            FlushAssistantText();
+            FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             string a = argsJson ?? "";
@@ -1597,7 +1647,7 @@ namespace TIAgentAI
         private void AppendToolResult(string name, string summary, bool ok)
         {
             HideWelcome();
-            FlushAssistantText();
+            FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             string s = summary ?? "";
@@ -1610,7 +1660,7 @@ namespace TIAgentAI
         {
             HideWelcome();
             if (_closing) return;
-            FlushAssistantText();
+            FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             AppendRich("Error: " + message + "\n", _errColor, _baseFont);
@@ -1622,7 +1672,7 @@ namespace TIAgentAI
         {
             HideWelcome();
             if (_closing) return;
-            FlushAssistantText();
+            FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             AppendRich(UiText.T(title) + "\n", ok ? _okColor : _errColor, _boldFont);
@@ -1710,11 +1760,16 @@ namespace TIAgentAI
         private void AppendHistoryAssistant(string content)
         {
             HideWelcome();
-            FlushAssistantText();
+            FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
             AppendRich("TIAgent AI\n", _roleColor, _boldFont);
-            AppendRich((content ?? "").TrimEnd() + "\n", _textColor, _baseFont);
+            _assistantSegmentStart = _transcript.TextLength;
+            _assistantSegmentLength = 0;
+            _assistantSegmentMarkdown.Length = 0;
+            _assistantSegmentMarkdown.Append((content ?? "").TrimEnd());
+            RenderAssistantSegment(follow);
+            FinishAssistantSegment();
             if (follow) ScrollTranscriptToEnd();
         }
 
@@ -2168,6 +2223,9 @@ namespace TIAgentAI
                 _transcript.Clear();
                 _lastWasNewline = false;
                 _assistantStarted = false;
+                _assistantSegmentMarkdown.Length = 0;
+                _assistantSegmentStart = -1;
+                _assistantSegmentLength = 0;
                 AppendWelcome();
                 SetStatus("Listo. Chat nuevo.");
             }
