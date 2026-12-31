@@ -9,7 +9,7 @@ const {
 const { TiaMcpClient } = require('./lib/tiaMcp');
 const { Agent, AgentSession } = require('./lib/agent');
 
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);

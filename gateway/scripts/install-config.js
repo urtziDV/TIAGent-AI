@@ -76,6 +76,11 @@ if (explicitExe) {
   if (setExe(cfg, v, explicitExe)) configured++;
 }
 
+// Rutas que usa el Add-In para arrancar el gateway con el Node correcto.
+cfg.addin = cfg.addin || {};
+cfg.addin.gatewayDir = path.resolve(__dirname, '..');
+cfg.addin.nodePath = process.execPath;
+
 // Garantiza los valores por defecto nuevos (puertos y proveedores como OpenAI).
 cfg.tiaVersion = cfg.tiaVersion || '21';
 cfg.portsByTiaVersion = cfg.portsByTiaVersion || { '19': 47831, '20': 47832, '21': 47821 };

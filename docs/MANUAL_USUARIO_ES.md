@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.4.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.4.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -29,6 +29,7 @@ Por defecto el agente está en **solo lectura**. Para que escriba hay que marcar
 - **Node.js 18+** (probado con 25.8.1). El gateway no necesita `npm install`.
 - **TIA Portal Openness MCP** con el runtime de la versión que vayas a usar (`TiaMcpServer.exe`), por ejemplo [urtziDV/TIA_Portal_Openness_MCP](https://github.com/urtziDV/TIA_Portal_Openness_MCP). No se incluye en este repositorio.
 - Una clave API del proveedor que vayas a usar (DeepSeek, Anthropic, OpenAI o Google) o su variable de entorno.
+- Para usar el instalador `.exe`: Node.js 18+ y el runtime de TIA Portal Openness MCP de tu versión ya instalados; el asistente los detecta pero no los incluye. El paquete V20 tampoco está incluido (requiere su SDK).
 - Solo si vas a compilar el Add-In: TIA Portal de esa versión con su SDK de Add-In:
   - V19: `Portal V19\PublicAPI\V19.AddIn` (API monolítica).
   - V20: `Portal V20\PublicAPI\V20.AddIn`.
@@ -46,7 +47,22 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ## 3. Instalación
 
-### 3.1. Instalación automática
+### 3.1. Instalador .exe (recomendado)
+
+Descarga `installer\dist\TIAgentAI-Setup-0.4.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+
+1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
+2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
+3. Detecta Node.js 18+ y la carpeta del TIA Portal Openness MCP. Si no la encuentra, permite indicarla o continuar sin configurarla.
+4. Actualiza `config.json` conservando claves y proveedores, y crea la entrada de desinstalación.
+
+<p align="center"><img src="screenshots/tia-installer.png" alt="Asistente de instalación" width="560"></p>
+
+*Asistente de instalación; la ruta se muestra enmascarada.*
+
+**No incluye Node.js ni el runtime MCP**: son requisitos externos que se detectan. Tampoco incluye el paquete V20 (requiere su SDK). El `.exe` no está firmado; Windows SmartScreen puede pedir confirmación («Más información» → «Ejecutar de todas formas»).
+
+### 3.2. Instalación con PowerShell
 
 Desde una terminal de PowerShell, en la carpeta del repositorio:
 
@@ -64,13 +80,13 @@ El script:
 
 El Add-In se compila con el `csc.exe` de .NET Framework y el Publisher de Siemens. El build usa una ruta local (`%LOCALAPPDATA%\TIAgentAI\addin-build\v<versión>`) porque el Publisher no carga ensamblados desde ubicaciones de red/Internet.
 
-Si TIA V20 no está instalado, el instalador omite su paquete. Para añadirlo después, instala TIA V20 y su SDK, abre el runtime V20 del MCP y vuelve a ejecutar el instalador.
+Si TIA V20 no está instalado, el script omite su paquete. Para añadirlo después, instala TIA V20 y su SDK, abre el runtime V20 del MCP y vuelve a ejecutar el script.
 
 El parámetro `-TiaMcpExe "C:\...\runtime\v21\TiaMcpServer.exe"` sigue funcionando para configurar una sola versión. `-TiaMcpRoot` es el recomendado.
 
 Si TIA Portal estaba abierto, **ciérralo antes de instalar o actualizar el Add-In**.
 
-### 3.2. Instalación manual
+### 3.3. Instalación manual
 
 1. Copia el paquete de tu versión:
    ```text
@@ -86,7 +102,7 @@ Si TIA Portal estaba abierto, **ciérralo antes de instalar o actualizar el Add-
    ```
    Alternativamente, edita `tiaMcpVersions` en `%APPDATA%\TIAgentAI\config.json`; ejemplo en [../gateway/config.example.json](../gateway/config.example.json).
 
-### 3.3. Activación en TIA Portal
+### 3.4. Activación en TIA Portal
 
 1. Cierra TIA Portal por completo y vuelve a abrirlo.
 2. Abre **primero el proyecto** y entra en la vista de proyecto.
@@ -264,7 +280,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.4.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.4.1** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 
@@ -280,6 +296,11 @@ Endpoints usados:
 - Si una escritura no se ejecuta, mira si el diálogo de aprobación está pendiente; **Denegar** deja la herramienta sin ejecutar y el modelo recibe la denegación.
 - En modo solo lectura las escrituras se rechazan directamente; marca la casilla correspondiente.
 - La opción **Recordar** solo afecta a la conversación actual del gateway.
+
+### Windows SmartScreen avisa al abrir el instalador
+
+- El instalador `.exe` no está firmado. Windows SmartScreen puede mostrar «Windows protegió tu PC»; pulsa **Más información** y después **Ejecutar de todas formas**.
+- Si el equipo tiene una política corporativa que bloquea ejecutables sin firma, pide a tu administrador que firme el instalador o permita su ruta.
 
 ### El Publisher falla al compilar
 
@@ -297,6 +318,10 @@ Endpoints usados:
 - El runtime MCP V20 también debe existir; constrúyelo desde el proyecto `TIA_Portal_Openness_MCP` con TIA V20 instalado.
 
 ## 8. Desinstalación
+
+Si instalaste con el `.exe`, puedes desinstalar desde **Configuración → Aplicaciones → Aplicaciones instaladas → TIAgent AI**. Se quitan el Add-In, el gateway y la documentación, pero se conserva `config.json` con claves y proveedores.
+
+Procedimiento manual equivalente:
 
 1. Cierra TIA Portal.
 2. Elimina el paquete de cada versión instalada:
@@ -322,12 +347,16 @@ cd addin
 # V20 en un equipo con TIA V20 y su SDK
 .\build.ps1 -TiaVersion 20
 
+# Instalador .exe (requiere Inno Setup 6.7+)
+cd ..\installer
+.\build-installer.ps1
+
 # Pruebas del gateway con LLM simulado y TIA real
 cd ..\test
 .\run-integration.ps1 -TiaMcpExe "C:\ruta\a\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
 ```
 
-El repositorio incluye las fuentes completas del Add-In y del gateway, el icono, los manifiestos V19/V20/V21, los paquetes V19/V21, los manuales y las capturas. La prueba de integración necesita TIA Portal abierto con un proyecto.
+El repositorio incluye las fuentes completas del Add-In y del gateway, el icono, los manifiestos V19/V20/V21, los paquetes V19/V21, los manuales, las capturas y el instalador. Para generar el instalador se necesita Inno Setup 6.7 o superior. La prueba de integración necesita TIA Portal abierto con un proyecto.
 
 ## 10. Licencia
 

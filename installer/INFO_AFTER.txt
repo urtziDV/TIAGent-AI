@@ -1,0 +1,32 @@
+﻿TIAgent AI se ha instalado.
+
+Pasos para usarlo
+-----------------
+1. Si TIA Portal estaba abierto, ciérralo por completo.
+2. Abre TIA Portal y el proyecto, y entra en la vista de proyecto.
+3. Abre la tarjeta Add-Ins > User Add-Ins y activa TIAgentAI.AddIn.addin
+   si aparece desactivado.
+4. Clic derecho en el árbol del proyecto > TIAgent AI > Abrir TIAgent AI...
+5. En "Configurar claves", elige el proveedor (DeepSeek, Claude, OpenAI o
+   Gemini) e introduce su clave API si aún no estaba guardada.
+
+El gateway se arranca automáticamente al abrir el Add-In. La configuración
+se guarda en %APPDATA%\TIAgentAI\config.json y los logs en
+%LOCALAPPDATA%\TIAgentAI\logs.
+
+Requisitos que este instalador no incluye
+-----------------------------------------
+- Node.js 18 o superior (se ha detectado en este equipo).
+- El servidor TIA Portal Openness MCP con el runtime de la versión de TIA
+  que uses. La carpeta se configura en este mismo instalador; si se omitió,
+  vuelve a ejecutarlo o edita tiaMcpVersions en la configuración.
+
+TIA Portal V20
+--------------
+Este instalador incluye los paquetes para V19 y V21. El paquete V20 debe
+generarse en un equipo con TIA Portal V20 y su SDK de Add-In; después se
+instala con build.ps1 -TiaVersion 20 -Install.
+
+Documentación y soporte
+-----------------------
+https://github.com/urtziDV/TIAGent-AI

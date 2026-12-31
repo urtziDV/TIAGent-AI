@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.0-blue" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/version-0.4.1-blue" alt="Version 0.4.1">
   <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V20_%7C_V21-orange" alt="TIA Portal V19, V20 and V21">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
   <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4" alt="C# .NET Framework 4.8">
@@ -18,6 +18,7 @@
 </p>
 
 <p align="center">
+  <a href="installer/dist/TIAgentAI-Setup-0.4.1.exe"><strong>Installer</strong></a> ·
   <a href="README.md">README en español</a> ·
   <a href="docs/USER_MANUAL_EN.md">User manual (EN)</a> ·
   <a href="docs/MANUAL_USUARIO_ES.md">Manual de usuario (ES)</a> ·
@@ -32,11 +33,34 @@
 
 The Add-In does not call Openness directly: it delegates to the gateway and the MCP server. That keeps the model behind a curated tool list and keeps all local traffic on `127.0.0.1`.
 
-> Repository version: **0.4.0**<br>
+> Repository version: **0.4.1**<br>
 > Tested with: **TIA Portal V21** (Windows 10/11), an S7-1200 1214C example project.<br>
 > V19: package compiled and published with its SDK; its window was validated in a .NET Framework host with the V19 assembly.<br>
 > V20: build target prepared; it requires TIA Portal V20 (Add-In SDK) to generate and test the package.<br>
 > Languages: **C# 5 / .NET Framework 4.8** (Add-In), **JavaScript / Node.js 18+** (gateway), **PowerShell** (installer and tests).
+
+## Windows installer
+
+<p align="center">
+  <a href="installer/dist/TIAgentAI-Setup-0.4.1.exe"><strong>Download TIAgentAI-Setup-0.4.1.exe</strong></a>
+</p>
+
+The installer is a Spanish-language Windows wizard that installs the Add-In and gateway without typing commands or copying files:
+
+- Detects installed TIA Portal versions (V19/V20/V21).
+- Installs the available V19/V21 Add-In packages and copies the gateway.
+- Detects Node.js 18+ and the TIA Portal Openness MCP folder from the existing configuration, `TIAGENT_AI_TIA_MCP_ROOT` or common locations. If not found, you can point to it or continue without configuring it.
+- Updates `%APPDATA%\TIAgentAI\config.json` while preserving keys and providers, and registers an uninstall entry.
+- **Does not include** Node.js or the MCP runtime; they are external prerequisites detected by the wizard. The V20 package is not included either; it only installs V19/V21.
+- The `.exe` is unsigned. Windows SmartScreen may ask for confirmation (“More info” → “Run anyway”).
+
+<p align="center">
+  <img src="docs/screenshots/tia-installer.png" alt="Installation wizard detecting TIA, Node.js and MCP" width="560">
+</p>
+
+<p align="center"><em>Installation wizard: detects TIA V19/V21, Node.js and the MCP folder. The path is masked.</em></p>
+
+The installer source is under `installer/` (Inno Setup 6.7+, preflight detection and `build-installer.ps1`).
 
 ## Screenshots
 
@@ -62,7 +86,7 @@ The dedicated icon is shown in the window for all three versions. The context-me
 - Curated tool list: read, import, generate, compile and save. No PLC download, online access, deletes, project open/close/create, hardware, HMI or release.
 - Dependency-free local Node.js gateway (no npm packages) bridging the Add-In and **TIA Portal Openness MCP**.
 - **One gateway instance per TIA version** (V21: 47821, V19: 47831, V20: 47832), sharing provider/API-key settings.
-- Multi-version PowerShell installer, per-version build and integration tests with a mock LLM and real TIA.
+- Windows `.exe` installer wizard, multi-version PowerShell script, per-version build and integration tests with a mock LLM and real TIA.
 - Spanish UI, English/Spanish manuals, MIT license.
 
 ## TIA version support
@@ -108,8 +132,11 @@ flowchart LR
 - **TIA Portal Openness MCP** with the runtime matching your TIA version (`TiaMcpServer.exe`). Not included in this repository.
 - To build: the Add-In SDK of the TIA version, the .NET Framework 4.8 `csc.exe` and the Siemens Publisher.
 - An API key for the provider you intend to use: DeepSeek, Anthropic, OpenAI or Google.
+- For the `.exe` installer: Node.js 18+ and the TIA Portal Openness MCP runtime already installed; the wizard detects them but does not bundle them.
 
-## Quick start
+## Installing from source (alternative)
+
+If you prefer to build or automate with PowerShell instead of using the wizard:
 
 ```powershell
 git clone https://github.com/urtziDV/TIAGent-AI.git
@@ -117,7 +144,7 @@ cd TIAGent-AI
 .\install.ps1 -TiaMcpRoot "C:\path\to\TIA_Portal_Openness_MCP"
 ```
 
-The installer:
+The PowerShell script:
 
 1. Detects installed TIA Portal versions (V19/V20/V21) and builds/publishes the Add-In for those that have their SDK.
 2. Installs each package into `%APPDATA%\Siemens\Automation\Portal V<version>\UserAddIns`.
@@ -125,11 +152,11 @@ The installer:
 4. Fills `tiaMcpVersions`, `portsByTiaVersion` and defaults in `%APPDATA%\TIAgentAI\config.json`, preserving keys and configuration.
 5. Scans `runtime\v19`, `runtime\v20` and `runtime\v21` inside `-TiaMcpRoot`.
 
-If TIA V20 is not installed, its package is skipped. To add V20 later, install TIA V20 with its SDK and run the installer again; there is no need to re-enter the API keys.
+If TIA V20 is not installed, the script skips its package. To add V20 later, install TIA V20 with its SDK and run the script again; there is no need to re-enter the API keys.
 
 The legacy `-TiaMcpExe` parameter still configures a single version; `-TiaMcpRoot` is recommended because it detects all available runtimes. On a machine without TIA V20, the MCP `v20` runtime can also be missing; build it from the upstream MCP project.
 
-**Prebuilt packages included:** V19 and V21. The V20 package is generated when the installer runs on a machine with TIA V20 and its SDK. Direct commands:
+**Prebuilt packages included:** V19 and V21. The V20 package is generated with `.\build.ps1 -TiaVersion 20` on a machine with TIA V20 and its SDK; the `.exe` installer does not include it. Direct commands:
 
 ```powershell
 # Build and install the Add-In for one version
@@ -188,16 +215,17 @@ node scripts\install-config.js "C:\path\to\TIA_Portal_Openness_MCP"
 - Writes require **explicit approval** in the window, and every tool shows its arguments.
 - The default mode is **read-only**.
 - API keys may be stored in plain text in `config.json`; use environment variables on shared machines.
-- The Add-In is unsigned. TIA shows a trust warning; only install it from a source you control.
+- The Add-In and the `.exe` installer are unsigned. TIA and Windows SmartScreen may show warnings; only install them from a source you control.
 - The selected LLM provider receives your prompts and the tool results the agent sends. Do not paste secrets you do not want to share with that provider.
 - PLC download/online, delete, project open/close/create, hardware, HMI and release tools are excluded.
 
 ## Status and tests
 
+- **Installer .exe**: tested silently on the development machine; it detected V19/V21, Node.js 25.8.1 and the configured MCP, upgraded the Add-In/gateway to 0.4.1 and preserved the DeepSeek key. The wizard MCP page was also validated.
 - **Real V21 gateway**: started with the V21 MCP engine; `connected: true`, open project and DeepSeek/Claude/OpenAI/Gemini providers. Version selection and ports were tested with the real configuration.
 - **V21 window**: validated with the real gateway and TIA V21; correct logo, OpenAI present, simulated 80-fragment stream with auto-scroll and an empty pending buffer.
 - **V19 window**: the assembly compiled with the V19 SDK loaded in a .NET Framework 4.8 host; port 47831, providers and simulated streaming validated.
-- **V20**: not compiled or tested on this machine (TIA V20 is not installed). The build and installer are ready to generate the package when run with its SDK.
+- **V20**: not compiled or tested on this machine (TIA V20 is not installed). The build is ready to generate the package when run with its SDK; the `.exe` installer does not include it.
 - **OpenAI**: provider configured, visible in the UI and set to the ChatGPT-compatible endpoint/models; no live OpenAI call was made in the test environment (no key).
 - **Gateway**: the integration suite with a mock LLM and real MCP covers 7/7 scenarios (read, tree, write with approval, denial, save blocked in read-only, compile, tags and multiple tools in one turn). Reproduce it with:
 
@@ -226,6 +254,12 @@ TIAGent-AI/
 │  ├─ public/index.html                 Optional web UI for testing
 │  ├─ test/                             Mock LLM and integration tests
 │  └─ config.example.json
+├─ installer/
+│  ├─ TIAgentAI.iss                    Inno Setup wizard
+│  ├─ preflight.ps1                    TIA, Node and MCP detection
+│  ├─ build-installer.ps1              Builds the installer
+│  ├─ INFO_AFTER.txt                   Completion text
+│  └─ dist/TIAgentAI-Setup-0.4.1.exe   Installer
 ├─ test/                                Integration launcher and mock config
 ├─ docs/                                ES/EN manuals and screenshots
 ├─ install.ps1
@@ -247,6 +281,10 @@ cd addin
 # Build V20 on a machine with TIA V20 and its SDK
 .\build.ps1 -TiaVersion 20
 
+# Installer .exe (requires Inno Setup 6.7+)
+cd ..\installer
+.\build-installer.ps1
+
 # Gateway
 cd ..\gateway
 node server.js
@@ -260,7 +298,7 @@ node server.js
 - It requires **TIA Portal with a project open** in project view. Do not use it from the Start page or with TIA closed.
 - The Add-In UI is in Spanish; manuals are available in Spanish and English.
 - **TIA Portal Openness MCP** is a separate dependency and is not redistributed.
-- **V20**: no prebuilt package is included; build it where the V20 SDK is installed. The menu API with icons is prepared but has not been tested in TIA V20.
+- **V20**: no prebuilt package is included and the `.exe` installer does not include it; build it where the V20 SDK is installed. The menu API with icons is prepared but has not been tested in TIA V20.
 - **V19**: the menu API does not support icons; the menu entry is text. The window and assembly were validated, but the full menu was not opened inside TIA V19 on the development machine.
 - For OpenAI, reasoning models that require `max_completion_tokens` instead of `max_tokens` are not supported by the default configuration; the initial GPT-4.1/4o models are. You can edit the models or adapt the gateway.
 - Available tools and read-only behavior depend on the gateway policy; this is not intended for production PLC downloads or online operations.

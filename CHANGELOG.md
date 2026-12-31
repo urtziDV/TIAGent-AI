@@ -1,5 +1,27 @@
 # Changelog / Cambios
 
+## 0.4.1 — 2026-12-31
+
+### Español
+
+- **Instalador Windows `.exe`** con asistente Inno Setup: instala Add-In y gateway sin escribir comandos ni copiar archivos; incorpora desinstalador.
+- El asistente detecta TIA Portal V19/V20/V21, instala los paquetes del Add-In V19/V21 y configura `tiaMcpVersions` y los puertos.
+- Detecta Node.js 18+ y la carpeta del TIA Portal Openness MCP; no incluye Node.js ni el runtime MCP (dependencias externas).
+- Conserva claves y proveedores del `config.json` existente y persiste `addin.nodePath` y `addin.gatewayDir`.
+- Nuevo build del instalador: `installer/build-installer.ps1`, preflight PowerShell y firma opcional con certificado.
+- Paquetes del Add-In, gateway y versión actualizados a 0.4.1. V20 sigue sin paquete precompilado (requiere su SDK).
+- El instalador va sin firmar: Windows SmartScreen puede solicitar confirmación.
+
+### English
+
+- **Windows `.exe` installer** with an Inno Setup wizard: installs Add-In and gateway without typing commands or copying files; includes an uninstaller.
+- The wizard detects TIA Portal V19/V20/V21, installs the V19/V21 Add-In packages and configures `tiaMcpVersions` and ports.
+- Detects Node.js 18+ and the TIA Portal Openness MCP folder; it does not bundle Node.js or the MCP runtime (external dependencies).
+- Preserves existing `config.json` keys/providers and persists `addin.nodePath` and `addin.gatewayDir`.
+- New installer build: `installer/build-installer.ps1`, PowerShell preflight and optional certificate signing.
+- Add-In packages, gateway and version bumped to 0.4.1. V20 still has no prebuilt package (SDK required).
+- The installer is unsigned: Windows SmartScreen may ask for confirmation.
+
 ## 0.4.0 — 2026-12-31
 
 ### Español
