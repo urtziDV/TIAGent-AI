@@ -42,6 +42,73 @@ namespace TIAgentAI
                 addInRoot.Items.AddActionItem<IEngineeringObject>("Abrir TIAgent AI...", OnOpen);
             }
 #endif
+            addInRoot.Items.AddActionItem<IEngineeringObject>("Explicar selección con IA", OnExplain);
+            addInRoot.Items.AddActionItem<IEngineeringObject>("Buscar usos de la selección", OnUsages);
+            addInRoot.Items.AddActionItem<IEngineeringObject>("Documentar selección", OnDocument);
+            addInRoot.Items.AddActionItem<IEngineeringObject>("Generar pruebas de la selección", OnTests);
+            addInRoot.Items.AddActionItem<IEngineeringObject>("Renombrar selección de forma segura...", OnRename);
+        }
+
+        private void OnExplain(MenuSelectionProvider<IEngineeringObject> selection)
+        {
+            RunContextAction("explain", selection);
+        }
+
+        private void OnUsages(MenuSelectionProvider<IEngineeringObject> selection)
+        {
+            RunContextAction("usages", selection);
+        }
+
+        private void OnDocument(MenuSelectionProvider<IEngineeringObject> selection)
+        {
+            RunContextAction("document", selection);
+        }
+
+        private void OnTests(MenuSelectionProvider<IEngineeringObject> selection)
+        {
+            RunContextAction("tests", selection);
+        }
+
+        private void OnRename(MenuSelectionProvider<IEngineeringObject> selection)
+        {
+            RunContextAction("rename", selection);
+        }
+
+        private void RunContextAction(string action, MenuSelectionProvider<IEngineeringObject> selection)
+        {
+            try
+            {
+                System.Collections.Generic.List<ContextActions.SelectedObject> selected = ContextActions.ReadSelection(selection);
+                if (selected.Count == 0)
+                {
+                    System.Windows.Forms.MessageBox.Show("Selecciona un bloque, UDT, etiqueta o tabla en el árbol del proyecto.",
+                        "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                string description = ContextActions.Describe(selected);
+                AddInLog.Write("Context selection: " + description + " · tipo=" + selected[0].RuntimeType);
+                string newName = null;
+                if (action == "rename")
+                {
+                    if (!ContextActions.SupportsSafeRename(selected))
+                    {
+                        System.Windows.Forms.MessageBox.Show("El renombrado seguro solo está disponible para bloques, UDTs y tablas de etiquetas.",
+                            "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    newName = PromptForm.Ask("Renombrar con TIAgent AI", "Nuevo nombre:", "");
+                    if (string.IsNullOrWhiteSpace(newName)) return;
+                }
+                string prompt = ContextActions.BuildPrompt(action, description, newName);
+                AddInLog.Write("Context action: " + action + " · " + description);
+                ChatForm.ShowWithPrompt(prompt, true);
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("Context action error: " + ex);
+                System.Windows.Forms.MessageBox.Show("No se pudo preparar la acción contextual: " + ex.Message,
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private static Icon LoadIcon()

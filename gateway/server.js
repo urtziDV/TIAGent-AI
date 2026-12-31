@@ -10,8 +10,9 @@ const { TiaMcpClient } = require('./lib/tiaMcp');
 const { Agent, AgentSession } = require('./lib/agent');
 const { CheckpointManager } = require('./lib/checkpoints');
 const { auditProject } = require('./lib/audit');
+const { generateDocumentation } = require('./lib/documentation');
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -232,6 +233,28 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, report: report });
     } catch (e) {
       log('Auditoría error: ' + (e.stack || e.message || e));
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/documentation') {
+    let body = {};
+    try { body = await readBody(req); } catch (e) { body = {}; }
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de documentar.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const report = await generateDocumentation(tiaClient, {
+        format: String((body && body.format) || 'md').toLowerCase(),
+        tiaVersion: activeTiaVersion,
+      });
+      log('Documentación generada: ' + report.project + ' · ' + report.format + ' · ' + report.bytes + ' bytes');
+      return sendJson(res, 200, { ok: true, report: report });
+    } catch (e) {
+      log('Documentación error: ' + (e.stack || e.message || e));
       return sendJson(res, 400, { ok: false, error: e.message || String(e) });
     } finally {
       session.busy = false;

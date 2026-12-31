@@ -17,6 +17,8 @@ namespace TIAgentAI
         private static readonly object UiGate = new object();
         private static Thread _uiThread;
         private static volatile ChatForm _activeForm;
+        private static string _pendingPrompt;
+        private static bool _pendingAutoSend;
 
         private readonly AddInBootstrap _bootstrap;
         private readonly GatewayClient _gateway;
@@ -31,6 +33,8 @@ namespace TIAgentAI
         private System.Windows.Forms.Timer _textFlushTimer;
         private bool _closing;
         private bool _tiaConnected;
+        private string _initialPrompt;
+        private bool _initialAutoSend;
 
         private CancellationTokenSource _cts;
         private HttpResponseMessage _chatResponse;
@@ -43,6 +47,7 @@ namespace TIAgentAI
         private Button _refreshButton;
         private Button _rollbackButton;
         private Button _auditButton;
+        private Button _documentButton;
         private CheckBox _allowWriteCheck;
         private TextBox _input;
         private Label _statusLabel;
@@ -67,6 +72,16 @@ namespace TIAgentAI
 
         public static void ShowSingleton()
         {
+            ShowWindow(null, false);
+        }
+
+        public static void ShowWithPrompt(string prompt, bool autoSend)
+        {
+            ShowWindow(prompt, autoSend);
+        }
+
+        private static void ShowWindow(string prompt, bool autoSend)
+        {
             lock (UiGate)
             {
                 ChatForm existing = _activeForm;
@@ -76,17 +91,51 @@ namespace TIAgentAI
                     {
                         existing.BeginInvoke(new Action(delegate
                         {
-                            try { existing.Activate(); existing.BringToFront(); } catch { }
+                            try
+                            {
+                                if (prompt == null)
+                                {
+                                    existing.Activate();
+                                    existing.BringToFront();
+                                }
+                                else
+                                {
+                                    existing.PrepareContextPrompt(prompt, autoSend);
+                                }
+                            }
+                            catch (Exception ex) { AddInLog.Write("Context prompt error: " + ex.Message); }
                         }));
                     }
                     catch { }
                     return;
                 }
                 if (_uiThread != null && _uiThread.IsAlive) return;
+                _pendingPrompt = prompt;
+                _pendingAutoSend = autoSend;
                 _uiThread = new Thread(UiThreadMain);
                 _uiThread.IsBackground = true;
                 _uiThread.SetApartmentState(ApartmentState.STA);
                 _uiThread.Start();
+            }
+        }
+
+        private void PrepareContextPrompt(string prompt, bool autoSend)
+        {
+            if (_closing || _input == null) return;
+            Activate();
+            BringToFront();
+            _input.Text = prompt ?? "";
+            _input.SelectionStart = _input.Text.Length;
+            _input.Focus();
+            if (autoSend && _uiReady && !_busy)
+            {
+                _initialPrompt = null;
+                _initialAutoSend = false;
+                Task ignored = SendAsync();
+            }
+            else
+            {
+                SetStatus("Acción contextual preparada. Revisa el texto y pulsa Enviar.");
             }
         }
 
@@ -133,6 +182,18 @@ namespace TIAgentAI
             try { System.Drawing.Icon loaded = LoadIcon(Size.Empty); if (loaded != null) this.Icon = loaded; } catch { }
 
             BuildUi();
+            lock (UiGate)
+            {
+                _initialPrompt = _pendingPrompt;
+                _initialAutoSend = _pendingAutoSend;
+                _pendingPrompt = null;
+                _pendingAutoSend = false;
+            }
+            if (!string.IsNullOrEmpty(_initialPrompt) && _input != null)
+            {
+                _input.Text = _initialPrompt;
+                _input.SelectionStart = _input.Text.Length;
+            }
             AddInLog.Write("ChatForm UI built");
             _textFlushTimer = new System.Windows.Forms.Timer();
             _textFlushTimer.Interval = 60;
@@ -262,6 +323,11 @@ namespace TIAgentAI
             _auditButton.Location = new Point(230, 84);
             _auditButton.Click += async delegate { await AuditAsync(); };
             header.Controls.Add(_auditButton);
+
+            _documentButton = MakeButton("Documentar", 100);
+            _documentButton.Location = new Point(340, 84);
+            _documentButton.Click += async delegate { await DocumentAsync(); };
+            header.Controls.Add(_documentButton);
 
             _allowWriteCheck = new CheckBox();
             _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
@@ -458,6 +524,24 @@ namespace TIAgentAI
                 }
                 AddInLog.Write("InitializeAsync: gateway healthy, loading config");
                 await ReloadConfigAsync(true);
+                if (!string.IsNullOrEmpty(_initialPrompt))
+                {
+                    string prompt = _initialPrompt;
+                    bool autoSend = _initialAutoSend;
+                    _initialPrompt = null;
+                    _initialAutoSend = false;
+                    _input.Text = prompt;
+                    _input.SelectionStart = _input.Text.Length;
+                    _input.Focus();
+                    if (autoSend && _uiReady)
+                    {
+                        await SendAsync();
+                    }
+                    else
+                    {
+                        SetStatus("Acción contextual preparada. Revisa el texto y pulsa Enviar.");
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -610,6 +694,7 @@ namespace TIAgentAI
             if (_refreshButton != null) _refreshButton.Enabled = !_busy;
             if (_rollbackButton != null) _rollbackButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
             if (_auditButton != null) _auditButton.Enabled = enabled;
+            if (_documentButton != null) _documentButton.Enabled = enabled;
         }
 
         private void SetStatus(string text)
@@ -1104,6 +1189,63 @@ namespace TIAgentAI
             catch (Exception ex)
             {
                 AppendError("No se pudo completar la auditoría: " + ex.Message);
+                SetStatus("Error");
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
+            }
+        }
+
+        private async Task DocumentAsync()
+        {
+            if (_busy || !_uiReady) return;
+            if (!_tiaConnected)
+            {
+                MessageBox.Show(this, "No hay conexión con TIA Portal. Abre un proyecto y pulsa » para reintentar.",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            SaveFileDialog dialog = new SaveFileDialog();
+            dialog.Title = "Exportar documentación del proyecto";
+            dialog.Filter = "Markdown (*.md)|*.md|HTML (*.html)|*.html|Excel (*.xlsx)|*.xlsx";
+            dialog.FilterIndex = 1;
+            dialog.AddExtension = true;
+            dialog.FileName = "TIAgentAI_Documentacion";
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+            string extension = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+            string format = (extension == ".html" || extension == ".htm") ? "html" : (extension == ".xlsx" ? "xlsx" : "md");
+            SetBusy(true);
+            SetStatus("Generando documentación del proyecto…");
+            try
+            {
+                Dictionary<string, object> res = await _gateway.PostDocumentationAsync(format);
+                Dictionary<string, object> report = JsonUtil.AsDict(res.ContainsKey("report") ? res["report"] : null);
+                string base64 = JsonUtil.Str(report, "contentBase64", "");
+                if (string.IsNullOrEmpty(base64)) throw new Exception("El gateway no devolvió el documento.");
+                byte[] bytes = Convert.FromBase64String(base64);
+                File.WriteAllBytes(dialog.FileName, bytes);
+
+                Dictionary<string, object> summary = JsonUtil.AsDict(report != null && report.ContainsKey("summary") ? report["summary"] : null);
+                string summaryText = summary == null ? "" :
+                    "Bloques: " + JsonUtil.Int(summary, "blocks", 0) +
+                    " · UDTs: " + JsonUtil.Int(summary, "types", 0) +
+                    " · Etiquetas: " + JsonUtil.Int(summary, "tags", 0) +
+                    " · Referencias textuales: " + JsonUtil.Int(summary, "calls", 0) +
+                    " · Avisos: " + JsonUtil.Int(summary, "warnings", 0);
+                string reportText = "Guardada en:\n" + dialog.FileName + "\n\n" + summaryText;
+                AppendReport("Documentación generada", reportText, true);
+                SetStatus("Documentación guardada.");
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("DocumentAsync error: " + ex);
+                AppendError("No se pudo generar la documentación: " + ex.Message);
                 SetStatus("Error");
             }
             finally

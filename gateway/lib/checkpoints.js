@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const fs = require('fs');
 const path = require('path');
@@ -209,7 +209,7 @@ class CheckpointManager {
     const parsed = parseLoose(r.text);
     if (!parsed || typeof parsed !== 'object') throw new Error(name + ': respuesta no JSON');
     if (parsed.meta && parsed.meta.truncated) {
-      throw new Error(name + ': el resultado está paginado y el checkpoint 0.5.0 requiere el texto completo.');
+      throw new Error(name + ': el resultado está paginado y el checkpoint 0.6.0 requiere el texto completo.');
     }
     return parsed;
   }
@@ -301,7 +301,7 @@ class CheckpointManager {
       }
     } catch (e) { /* CPU sin PlcUnitProvider */ }
     if (hasUnits) {
-      throw new Error('El rollback automático 0.5.0 no soporta proyectos con software units; usa el archivo .zap para una restauración manual.');
+      throw new Error('El rollback automático 0.6.0 no soporta proyectos con software units; usa el archivo .zap para una restauración manual.');
     }
 
     return {

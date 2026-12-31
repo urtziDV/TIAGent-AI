@@ -2,11 +2,11 @@
 <PackageConfiguration xmlns="http://www.siemens.com/automation/Openness/AddIn/Publisher/V20">
   <Author>Urtzi Del Val</Author>
   <Description>TIAgent AI - agente IA multi-proveedor (DeepSeek, Claude, OpenAI y Gemini) para TIA Portal V20 usando Openness/MCP.</Description>
-  <AddInVersion>V0.5.0</AddInVersion>
+  <AddInVersion>V0.6.0</AddInVersion>
   <Product>
     <Name>TIAgent AI</Name>
     <Id>TIAgentAI.TiaPortal.AddIn</Id>
-    <Version>0.5.0.0</Version>
+    <Version>0.6.0.0</Version>
   </Product>
   <FeatureAssembly>
     <AssemblyInfo>

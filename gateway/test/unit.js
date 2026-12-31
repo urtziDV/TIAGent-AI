@@ -7,6 +7,8 @@ const path = require('path');
 const { diffLines } = require('../lib/diff');
 const { parseSoftwareTree, groupPathForBlock, groupPathForType, folderPathForTable } = require('../lib/checkpoints');
 const { buildPreview } = require('../lib/preview');
+const { buildXlsx } = require('../lib/xlsx');
+const { renderMarkdown, renderHtml, ioDirection } = require('../lib/documentation');
 const policy = require('../lib/toolPolicy');
 
 const tests = [];
@@ -81,6 +83,43 @@ test('buildPreview usa dryRun cuando la herramienta lo soporta', async () => {
   assert(seen && seen.name === 'PlcBuildAndImport');
   assert.strictEqual(seen.args.dryRun, true);
   assert(p.text.includes('Simulación dryRun=true'));
+});
+
+test('documentación: zona de E/S y render Markdown/HTML', () => {
+  assert.strictEqual(ioDirection('%I0.0'), 'Entrada');
+  assert.strictEqual(ioDirection('%Q0.1'), 'Salida');
+  assert.strictEqual(ioDirection('%MW10'), 'Memoria');
+  const data = {
+    project: 'Proyecto <Demo>',
+    generatedAt: '2026-01-01T00:00:00.000Z',
+    generatedDisplay: '01/01/2026 00:00:00',
+    summary: { plcs: 1, blocks: 1, types: 1, tagTables: 1, tags: 3, calls: 1, warnings: 0 },
+    plcs: [{
+      softwarePath: 'PLC_1', warnings: [], tagTables: ['Tabla'],
+      blocks: [{ name: 'FB_Test', typeName: 'FB', language: 'SCL', group: '', isConsistent: true, path: 'Program blocks/FB_Test', source: 'FUNCTION "X"' }],
+      types: [{ name: 'UDT_Test', path: 'UDT_Test', typeName: 'PlcStruct', isConsistent: true, members: [{ path: 'A', dataType: 'Bool', startValue: '', comment: 'demo' }], membersComplete: true }],
+      tags: [
+        { name: 'Entrada_1', table: 'Tabla', dataType: 'Bool', address: '%I0.0', comment: 'hola', direction: 'Entrada' },
+        { name: 'Salida_1', table: 'Tabla', dataType: 'Bool', address: '%Q0.0', comment: '', direction: 'Salida' },
+        { name: 'Memoria_1', table: 'Tabla', dataType: 'Bool', address: '%M0.0', comment: '', direction: 'Memoria' }
+      ],
+      calls: [{ from: 'FB_Test', to: 'UDT_Test', kind: 'tipo de datos' }]
+    }]
+  };
+  const md = renderMarkdown(data);
+  assert(md.includes('# Documentación del proyecto Proyecto <Demo>'));
+  assert(md.includes('| Entrada_1 |'));
+  assert(md.includes('| A | Bool |'));
+  const html = renderHtml(data);
+  assert(html.includes('&lt;Demo&gt;'));
+  assert(html.includes('<table>'));
+});
+
+test('xlsx: genera un ZIP OOXML válido como contenedor', () => {
+  const buf = buildXlsx([{ name: 'Resumen', rows: [['A', 'B'], [1, 'x']] }, { name: 'Hoja', rows: [['z']] }]);
+  assert(Buffer.isBuffer(buf));
+  assert(buf.length > 500);
+  assert.strictEqual(buf.slice(0, 4).toString('hex'), '504b0304');
 });
 
 test('las fuentes externas no se exponen en modo seguro', () => {

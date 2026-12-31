@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.5.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.6.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.5.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.6.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -126,7 +126,7 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
    - **Nuevo chat** y **Configurar claves**;
    - la casilla **Permitir cambios en el proyecto (con confirmación)**;
    - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
-   - los botones **Deshacer último cambio** (con modo escritura) y **Auditoría**.
+   - los botones **Deshacer último cambio** (con modo escritura), **Auditoría** y **Documentar**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
 6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
 
@@ -199,6 +199,23 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - El botón **Auditoría** ejecuta un análisis de solo lectura y muestra el informe en el chat.
 - Comprueba direcciones duplicadas, etiquetas sin comentario, tablas vacías, bloques inconsistentes y, como heurística, etiquetas o tipos que no aparecen en el texto de los bloques.
 - No compila ni sustituye una revisión de seguridad. El uso de etiquetas y tipos no analiza HMI, runtime ni fuentes externas.
+
+### 4.5. Acciones contextuales y documentación
+
+**Acciones contextuales**
+
+- En el árbol del proyecto de TIA Portal, pulsa con el botón derecho sobre un bloque, UDT, etiqueta o tabla y elige **TIAgent AI**.
+- El submenú ofrece **Explicar selección con IA**, **Buscar usos de la selección**, **Documentar selección**, **Generar pruebas de la selección** y **Renombrar selección de forma segura...**.
+- La ventana de chat se abre con la petición ya preparada y se envía automáticamente. Para las acciones de escritura se mantienen las aprobaciones y el checkpoint.
+- El renombrado seguro solo está disponible para bloques, UDTs y tablas de etiquetas; pide el nombre nuevo y usa `RenamePlcObject` para actualizar las referencias. La herramienta de renombrado no admite etiquetas individuales ni dispositivos a través del rollback automático.
+- Las acciones de solo lectura (explicar, buscar usos y documentar) funcionan en modo solo lectura.
+
+**Documentación**
+
+- El botón **Documentar** de la cabecera abre un diálogo para guardar el proyecto como Markdown (`.md`), HTML (`.html`) o Excel (`.xlsx`).
+- Incluye resumen, bloques, lista de E/S, tablas y etiquetas, UDTs con sus campos, referencias textuales entre bloques y un anexo con el código exportado. En Excel se reparte en hojas (Resumen, Bloques, Entradas, Salidas, Etiquetas, UDTs, Campos UDT, Llamadas, Avisos y Código).
+- La generación es de solo lectura y no modifica el proyecto. Las referencias entre bloques se detectan por búsqueda textual, por lo que son aproximadas; no sustituyen las referencias cruzadas de TIA Portal ni una revisión humana.
+- Las alarmas y pantallas HMI todavía no se incluyen en esta exportación; se añadirán con la integración HMI.
 
 ## 5. Configuración y rutas
 
@@ -311,7 +328,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.5.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.6.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

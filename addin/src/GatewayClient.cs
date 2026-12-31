@@ -79,6 +79,13 @@ namespace TIAgentAI
             return await PostJsonAsync("api/audit", new Dictionary<string, object>()).ConfigureAwait(false);
         }
 
+        public async Task<Dictionary<string, object>> PostDocumentationAsync(string format)
+        {
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["format"] = format ?? "md";
+            return await PostJsonAsync("api/documentation", body).ConfigureAwait(false);
+        }
+
         public async Task<Dictionary<string, object>> PostApprovalAsync(string id, bool allow, bool remember)
         {
             Dictionary<string, object> body = new Dictionary<string, object>();

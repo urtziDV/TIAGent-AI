@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.5.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.6.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.5.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.6.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -126,7 +126,7 @@ On V19 the context menu entry has no icon (the icon API exists from V20). The ic
    - **Nuevo chat** and **Configurar claves**;
    - the **Permitir cambios en el proyecto (con confirmación)** checkbox;
    - the **TIA conectado · project name** status and the session status;
-   - the **Undo last change** (write mode required) and **Audit** buttons.
+   - the **Undo last change** (write mode required), **Audit** and **Document** buttons.
 5. If the provider has no key, click **Configurar claves** and add one.
 6. Type the request and click **Enviar** (or press `Ctrl+Enter`).
 
@@ -199,6 +199,23 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - The **Audit** button runs a read-only analysis and prints the report in the chat.
 - It checks duplicate addresses, tags without comments, empty tables, inconsistent blocks and, as a heuristic, tags or types that do not appear in the block text.
 - It does not compile and does not replace a security review. Tag and type usage does not analyse HMI, runtime or external sources.
+
+### 4.5. Context actions and documentation
+
+**Context actions**
+
+- In the TIA Portal project tree, right-click a block, UDT, tag or table and choose **TIAgent AI**.
+- The submenu offers **Explicar selección con IA**, **Buscar usos de la selección**, **Documentar selección**, **Generar pruebas de la selección** and **Renombrar selección de forma segura...**.
+- The chat window opens with the request already prepared and sends it automatically. Write actions still go through approvals and the checkpoint.
+- Safe rename is only available for blocks, UDTs and tag tables. It asks for the new name and uses `RenamePlcObject` to update references. The tool does not support renaming individual tags or devices through automatic rollback.
+- Read-only actions (explain, find usages and document) work in read-only mode.
+
+**Documentation**
+
+- The **Documentar** button in the header opens a Save dialog for Markdown (`.md`), HTML (`.html`) or Excel (`.xlsx`).
+- It includes a summary, blocks, I/O list, tag tables and tags, UDTs with their fields, textual references between blocks and an appendix with the exported code. The Excel workbook is split into sheets (Resumen, Bloques, Entradas, Salidas, Etiquetas, UDTs, Campos UDT, Llamadas, Avisos and Código).
+- Generation is read-only and does not modify the project. Block references are detected by text search, so they are approximate and do not replace TIA Portal cross-references or a human review.
+- HMI alarms and screens are not included in this export yet; they will be added with the HMI integration.
 
 ## 5. Configuration and paths
 
@@ -311,7 +328,7 @@ Endpoints:
 
 ### The window is blank or says “No responde”
 
-- Use version **0.5.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
+- Use version **0.6.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
 - After updating the Add-In, close TIA completely and open it again.
 - Inspect `addin.log`; it records window and gateway startup.
 

@@ -1,5 +1,27 @@
 # Changelog / Cambios
 
+## 0.6.0 — 2026-12-31
+
+### Español
+
+- **Acciones contextuales** en el menú del árbol de TIA Portal: explicar la selección, buscar usos, documentar, generar pruebas y renombrar de forma segura.
+- El renombrado pide el nombre nuevo y pasa por aprobación y checkpoint; solo admite bloques, UDTs y tablas de etiquetas.
+- La ventana de chat recibe la petición contextual y la envía automáticamente cuando está lista.
+- **Documentación automática** a Markdown, HTML y **XLSX nativo** (sin dependencias npm): E/S, etiquetas, bloques, UDTs con campos, referencias textuales y código exportado.
+- Nuevo botón **Documentar** y endpoint `/api/documentation`.
+- Pruebas unitarias y de integración ampliadas con la generación de documentación.
+- Sigue sin incluirse HMI/alarmas ni PLCSIM; corresponden a los apartados 7 y 8 del roadmap.
+
+### English
+
+- **Context actions** in the TIA Portal tree menu: explain the selection, find usages, document it, generate tests and safely rename it.
+- Rename asks for the new name and goes through approval and checkpoint; it only supports blocks, UDTs and tag tables.
+- The chat window receives the contextual request and sends it automatically when ready.
+- **Automatic documentation** to Markdown, HTML and native **XLSX** (no npm dependencies): I/O, tags, blocks, UDTs with fields, textual references and exported code.
+- New **Document** button and `/api/documentation` endpoint.
+- Unit and integration tests expanded with documentation generation.
+- HMI/alarms and PLCSIM are still not included; they belong to roadmap items 7 and 8.
+
 ## 0.5.0 — 2026-12-31
 
 ### Español

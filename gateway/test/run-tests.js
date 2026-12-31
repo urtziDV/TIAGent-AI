@@ -167,6 +167,19 @@ async function scenario(name, opts) {
       failures++;
       console.log('CHECK FALLIDOS: auditoría: ' + (e.message || e));
     }
+    console.log('\n=== Documentación del proyecto ===');
+    try {
+      const doc = await post('/api/documentation', { format: 'md' });
+      const docBase64 = doc && doc.report && doc.report.contentBase64 ? String(doc.report.contentBase64) : '';
+      const docText = docBase64 ? Buffer.from(docBase64, 'base64').toString('utf8') : '';
+      const docOk = Boolean(doc && doc.ok && docText.includes('# Documentación del proyecto') && doc.report.summary && doc.report.summary.blocks > 0);
+      console.log('documentación:', docOk ? 'ok · ' + JSON.stringify(doc.report.summary) : 'sin documento');
+      console.log(docOk ? 'ESCENARIO OK' : 'CHECK FALLIDOS: la documentación no se generó');
+      if (!docOk) failures++;
+    } catch (e) {
+      failures++;
+      console.log('CHECK FALLIDOS: documentación: ' + (e.message || e));
+    }
     await scenario('2. Escritura con aprobación: fichero SCL', { mode: 'write', message: 'crea un archivo scl de prueba', approve: true, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile', expectToolOk: true, verifyFile: scl, expectChange: true, expectPreview: true, rollbackFile: true });
     await scenario('3. Solo lectura: intento de guardar bloqueado', { mode: 'read', message: 'intenta guardar el proyecto', approve: true, expectTools: ['SaveProject'], expectBlocked: true, expectToolOk: false });
     await scenario('4. Escritura: compilar (sin aprobación extra)', { mode: 'write', message: 'compila el plc', approve: true, expectTools: ['CompileAndDiagnosePlc'], expectToolOk: true });
