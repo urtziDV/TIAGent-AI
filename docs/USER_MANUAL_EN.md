@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.6.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.7.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.6.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.7.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -126,7 +126,7 @@ On V19 the context menu entry has no icon (the icon API exists from V20). The ic
    - **Nuevo chat** and **Configurar claves**;
    - the **Permitir cambios en el proyecto (con confirmación)** checkbox;
    - the **TIA conectado · project name** status and the session status;
-   - the **Undo last change** (write mode required), **Audit** and **Document** buttons.
+   - the **Undo last change** (write mode required), **Audit**, **Document** and **Templates** buttons.
 5. If the provider has no key, click **Configurar claves** and add one.
 6. Type the request and click **Enviar** (or press `Ctrl+Enter`).
 
@@ -216,6 +216,16 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - It includes a summary, blocks, I/O list, tag tables and tags, UDTs with their fields, textual references between blocks and an appendix with the exported code. The Excel workbook is split into sheets (Resumen, Bloques, Entradas, Salidas, Etiquetas, UDTs, Campos UDT, Llamadas, Avisos and Código).
 - Generation is read-only and does not modify the project. Block references are detected by text search, so they are approximate and do not replace TIA Portal cross-references or a human review.
 - HMI alarms and screens are not included in this export yet; they will be added with the HMI integration.
+
+### 4.6. Template library
+
+- The **Plantillas** button in the header is available in write mode and opens a dialog with six FBs: motor start, two-coil valve, simple discrete PID, alarm with acknowledge/reset, 4-step state machine and mode manager.
+- Choose the template and PLC; set the block name and number (0 = next free) and, for the PID, Kp, Ki, Kd and sample time.
+- Click **Previsualizar y aplicar…**. An SCL preview and a `.s7dcl` document are generated; the approval dialog shows the block and the preview. On **Permitir**, the block is imported at the root of program blocks, compiled and a checkpoint is saved.
+- The result (checkpoint, diff and compile errors if any) is shown in the chat. **Deshacer último cambio** reverts the import.
+- Blocks are never overwritten: the name and number must be free. The templates create new FBs, without an automatic instance DB. The PID is a simple discrete implementation without anti-windup; templates are starting points and must be reviewed.
+
+<p align="center"><img src="screenshots/tia-templates.png" alt="Block template library" width="560"></p>
 
 ## 5. Configuration and paths
 
@@ -328,7 +338,7 @@ Endpoints:
 
 ### The window is blank or says “No responde”
 
-- Use version **0.6.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
+- Use version **0.7.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
 - After updating the Add-In, close TIA completely and open it again.
 - Inspect `addin.log`; it records window and gateway startup.
 

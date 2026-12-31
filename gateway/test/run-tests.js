@@ -167,6 +167,18 @@ async function scenario(name, opts) {
       failures++;
       console.log('CHECK FALLIDOS: auditoría: ' + (e.message || e));
     }
+    console.log('\n=== Vista previa de plantilla ===');
+    try {
+      const tpl = await post('/api/templates/preview', { id: 'motor_start', params: { blockName: 'FB_TIAgentAI_MockPreview', blockNumber: '0' }, softwarePath: 'PLC_1' });
+      const prev = tpl && tpl.preview ? tpl.preview : null;
+      const tplOk = Boolean(tpl && tpl.ok && prev && prev.scl && prev.scl.includes('FUNCTION_BLOCK') && prev.blockName === 'FB_TIAgentAI_MockPreview');
+      console.log('plantilla:', tplOk ? 'ok · ' + prev.blockName + ' nº ' + prev.blockNumber : 'sin vista previa');
+      console.log(tplOk ? 'ESCENARIO OK' : 'CHECK FALLIDOS: la vista previa de la plantilla no se generó');
+      if (!tplOk) failures++;
+    } catch (e) {
+      failures++;
+      console.log('CHECK FALLIDOS: plantilla: ' + (e.message || e));
+    }
     console.log('\n=== Documentación del proyecto ===');
     try {
       const doc = await post('/api/documentation', { format: 'md' });

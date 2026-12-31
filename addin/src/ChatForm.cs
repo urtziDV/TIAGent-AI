@@ -48,6 +48,7 @@ namespace TIAgentAI
         private Button _rollbackButton;
         private Button _auditButton;
         private Button _documentButton;
+        private Button _templateButton;
         private CheckBox _allowWriteCheck;
         private TextBox _input;
         private Label _statusLabel;
@@ -328,6 +329,11 @@ namespace TIAgentAI
             _documentButton.Location = new Point(340, 84);
             _documentButton.Click += async delegate { await DocumentAsync(); };
             header.Controls.Add(_documentButton);
+
+            _templateButton = MakeButton("Plantillas", 100);
+            _templateButton.Location = new Point(450, 84);
+            _templateButton.Click += async delegate { await OpenTemplatesAsync(); };
+            header.Controls.Add(_templateButton);
 
             _allowWriteCheck = new CheckBox();
             _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
@@ -695,6 +701,7 @@ namespace TIAgentAI
             if (_rollbackButton != null) _rollbackButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
             if (_auditButton != null) _auditButton.Enabled = enabled;
             if (_documentButton != null) _documentButton.Enabled = enabled;
+            if (_templateButton != null) _templateButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
         }
 
         private void SetStatus(string text)
@@ -1256,6 +1263,49 @@ namespace TIAgentAI
                     SetBusy(false);
                 }
             }
+        }
+
+        private async Task OpenTemplatesAsync()
+        {
+            if (_busy || !_uiReady) return;
+            if (!_tiaConnected)
+            {
+                MessageBox.Show(this, "No hay conexión con TIA Portal. Abre un proyecto y pulsa » para reintentar.",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (_allowWriteCheck == null || !_allowWriteCheck.Checked)
+            {
+                MessageBox.Show(this, "Activa «Permitir cambios en el proyecto» para aplicar plantillas.",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            SetBusy(true);
+            try
+            {
+                using (TemplateForm form = new TemplateForm(_gateway))
+                {
+                    if (form.ShowDialog(this) == DialogResult.OK)
+                    {
+                        AppendReport(form.ResultOk ? "Plantilla aplicada" : "Plantilla: error", form.ResultReport, form.ResultOk);
+                        SetStatus(form.ResultOk ? "Plantilla aplicada." : "La plantilla no se aplicó completamente.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("OpenTemplatesAsync error: " + ex);
+                AppendError("No se pudo abrir la biblioteca de plantillas: " + ex.Message);
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
+            }
+            if (!_closing) await RefreshStatusOnlyAsync();
         }
 
         private async Task ResetChatAsync()

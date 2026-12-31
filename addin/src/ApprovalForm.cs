@@ -25,6 +25,13 @@ namespace TIAgentAI
         }
 
         public ApprovalForm(string toolName, string argsJson, string previewText)
+            : this(toolName, argsJson, previewText,
+                "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta, los argumentos y la vista previa.",
+                true)
+        {
+        }
+
+        public ApprovalForm(string toolName, string argsJson, string previewText, string introText, bool showRemember)
         {
             Text = "TIAgent AI · Permiso requerido";
             Width = 760;
@@ -62,7 +69,9 @@ namespace TIAgentAI
             root.Controls.Add(title, 0, 0);
 
             Label warning = new Label();
-            warning.Text = "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta, los argumentos y la vista previa.";
+            warning.Text = string.IsNullOrWhiteSpace(introText)
+                ? "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta, los argumentos y la vista previa."
+                : introText;
             warning.AutoSize = true;
             warning.MaximumSize = new Size(700, 0);
             warning.ForeColor = Color.FromArgb(71, 85, 105);
@@ -126,6 +135,7 @@ namespace TIAgentAI
             _remember.ForeColor = Color.FromArgb(15, 23, 42);
             _remember.BackColor = BackColor;
             _remember.Margin = new Padding(0, 10, 0, 10);
+            _remember.Visible = showRemember;
             root.Controls.Add(_remember, 0, 4);
 
             FlowLayoutPanel buttons = new FlowLayoutPanel();

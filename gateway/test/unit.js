@@ -9,6 +9,7 @@ const { parseSoftwareTree, groupPathForBlock, groupPathForType, folderPathForTab
 const { buildPreview } = require('../lib/preview');
 const { buildXlsx } = require('../lib/xlsx');
 const { renderMarkdown, renderHtml, ioDirection } = require('../lib/documentation');
+const { metadata, findTemplate, normalizeParams, buildScl, buildDcl } = require('../lib/templates');
 const policy = require('../lib/toolPolicy');
 
 const tests = [];
@@ -120,6 +121,39 @@ test('xlsx: genera un ZIP OOXML válido como contenedor', () => {
   assert(Buffer.isBuffer(buf));
   assert(buf.length > 500);
   assert.strictEqual(buf.slice(0, 4).toString('hex'), '504b0304');
+});
+
+test('plantillas: catálogo de seis bloques con campos base', () => {
+  const list = metadata();
+  assert.strictEqual(list.length, 6);
+  const ids = list.map((t) => t.id);
+  for (const id of ['motor_start', 'valve', 'pid_simple', 'alarm', 'state_machine', 'mode_manager']) assert(ids.includes(id));
+  for (const t of list) {
+    assert(t.fields.some((f) => f.key === 'blockName'));
+    assert(t.fields.some((f) => f.key === 'blockNumber'));
+  }
+});
+
+test('plantillas: valida nombre y números PID', () => {
+  const pid = findTemplate('pid_simple');
+  const p = normalizeParams(pid, { blockName: 'FB_PID_Test', blockNumber: '200', kp: '1.5', ki: '0.2', kd: '0', dt: '0.05' });
+  assert.strictEqual(p.blockName, 'FB_PID_Test');
+  assert.strictEqual(p.blockNumber, '200');
+  assert.strictEqual(p.kp, '1.5000');
+  assert.strictEqual(p.dt, '0.0500');
+  assert.throws(() => normalizeParams(pid, { blockName: 'FB mal/name', blockNumber: '0', kp: '1', ki: '1', kd: '0', dt: '1' }));
+  assert.throws(() => normalizeParams(pid, { blockName: 'FB_PID_Test', blockNumber: 'x', kp: '1', ki: '1', kd: '0', dt: '1' }));
+});
+
+test('plantillas: genera SCL y documento s7dcl', () => {
+  const body = { inputs: [{ name: 'Start', datatype: 'Bool' }], outputs: [], statics: [], lines: ['#Start := TRUE;'] };
+  const scl = buildScl('FB_Test', 10, body);
+  assert(scl.includes('FUNCTION_BLOCK "FB_Test"'));
+  assert(scl.includes('#Start := TRUE;'));
+  const dcl = buildDcl('FB_Test', 10, body);
+  assert.strictEqual(dcl.charCodeAt(0), 0xFEFF);
+  assert(dcl.includes('S7_BlockNumber := "10"'));
+  assert(dcl.includes('NETWORK'));
 });
 
 test('las fuentes externas no se exponen en modo seguro', () => {

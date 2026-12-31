@@ -1,5 +1,25 @@
 # Changelog / Cambios
 
+## 0.7.0 — 2026-12-31
+
+### Español
+
+- **Biblioteca de plantillas** con seis FB parametrizados: arranque de motor, válvula de dos bobinas, PID discreto simple, alarma con acuse/reset, máquina de estados y gestión de modos.
+- Formulario con PLC, nombre, número de bloque (0 = siguiente libre), vista previa SCL, aprobación e importación mediante `.s7dcl`, compilación y checkpoint.
+- Comprobación de que el nombre y el número de bloque están libres; no se sobrescriben bloques.
+- Endpoints `/api/templates`, `/api/templates/preview` y `/api/templates/apply`.
+- Pruebas unitarias de plantillas e integración de la vista previa.
+- Siguen pendientes PLCSIM/HMI y el resto de apartados del roadmap.
+
+### English
+
+- **Template library** with six parameterized FBs: motor start, two-coil valve, simple discrete PID, alarm with acknowledge/reset, state machine and mode manager.
+- Form with PLC, block name, block number (0 = next free), SCL preview, approval, `.s7dcl` import, compilation and checkpoint.
+- Checks that the block name and number are free; existing blocks are never overwritten.
+- New endpoints `/api/templates`, `/api/templates/preview` and `/api/templates/apply`.
+- Unit tests for templates and integration coverage of the preview.
+- PLCSIM/HMI and the remaining roadmap items are still pending.
+
 ## 0.6.0 — 2026-12-31
 
 ### Español

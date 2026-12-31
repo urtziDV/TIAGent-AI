@@ -2,17 +2,19 @@
 
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   APP_DIR, CONFIG_FILE, LOG_DIR, ensureDir, loadConfig, saveConfig, publicConfig,
 } = require('./lib/config');
 const { TiaMcpClient } = require('./lib/tiaMcp');
 const { Agent, AgentSession } = require('./lib/agent');
-const { CheckpointManager } = require('./lib/checkpoints');
+const { CheckpointManager, parseLoose } = require('./lib/checkpoints');
 const { auditProject } = require('./lib/audit');
 const { generateDocumentation } = require('./lib/documentation');
+const { metadata: templateMetadata, buildTemplatePlan, listSoftware } = require('./lib/templates');
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -191,6 +193,137 @@ async function handleApi(req, res, url) {
       })),
       latest: checkpoints.latestActive(tiaState.project || '') ? checkpoints.latestActive(tiaState.project || '').id : '',
     });
+  }
+
+  if (method === 'GET' && pathname === '/api/templates') {
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const software = await listSoftware(tiaClient);
+      return sendJson(res, 200, { ok: true, templates: templateMetadata(), software: software });
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/templates/preview') {
+    let body;
+    try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de previsualizar.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const plan = await buildTemplatePlan(tiaClient, {
+        id: String((body && body.id) || ''),
+        params: (body && body.params) || {},
+        softwarePath: String((body && body.softwarePath) || ''),
+      });
+      const argsForDisplay = {
+        softwarePath: plan.softwarePath, groupPath: '', regexName: '', importOption: plan.importOption,
+        compileAfter: true,
+        note: 'La importación se hace desde un .s7dcl SCL generado y se compila después; el archivo temporal se crea al aplicar.',
+      };
+      log('Plantilla previsualizada: ' + plan.template.name + ' · ' + plan.blockName);
+      return sendJson(res, 200, {
+        ok: true,
+        preview: {
+          template: plan.template, blockName: plan.blockName, blockNumber: plan.blockNumber,
+          softwarePath: plan.softwarePath, scl: plan.scl, toolName: 'ImportBlocksFromDocuments',
+          args: argsForDisplay, compileAfter: true,
+        },
+      });
+    } catch (e) {
+      log('Plantilla preview error: ' + (e.stack || e.message || e));
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/templates/apply') {
+    let body;
+    try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de aplicar la plantilla.' });
+    if (!session.allowWrite) return sendJson(res, 409, { ok: false, error: 'Activa "Permitir cambios en el proyecto" para aplicar plantillas.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    let tempDir = '';
+    try {
+      const plan = await buildTemplatePlan(tiaClient, {
+        id: String((body && body.id) || ''),
+        params: (body && body.params) || {},
+        softwarePath: String((body && body.softwarePath) || ''),
+      });
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tiagent-template-'));
+      const fileName = String(plan.blockName).replace(/[^A-Za-z0-9_.-]+/g, '_') + '.s7dcl';
+      fs.writeFileSync(path.join(tempDir, fileName), plan.dcl, 'utf8');
+      const importArgs = {
+        softwarePath: plan.softwarePath, groupPath: '', importPath: tempDir,
+        regexName: '', importOption: plan.importOption,
+      };
+      let checkpoint = null;
+      try {
+        checkpoint = await checkpoints.beforeWrite('ImportBlocksFromDocuments', importArgs, { project: st.project || '' });
+      } catch (e) {
+        return sendJson(res, 409, { ok: false, error: 'No se pudo crear el checkpoint seguro: ' + (e.message || e) });
+      }
+      let importOk = false;
+      let importText = '';
+      try {
+        const r = await tiaClient.callTool('ImportBlocksFromDocuments', importArgs, 600000);
+        importOk = Boolean(r.ok);
+        importText = r.text || '';
+      } catch (e) {
+        importText = 'ERROR ejecutando ImportBlocksFromDocuments: ' + (e.message || e);
+      }
+      let compileOk = false;
+      let compileText = '';
+      let compileParsed = null;
+      if (importOk) {
+        try {
+          const cr = await tiaClient.callTool('CompileAndDiagnosePlc', { softwarePath: plan.softwarePath }, 600000);
+          compileOk = Boolean(cr.ok);
+          compileText = cr.text || '';
+          compileParsed = parseLoose(compileText);
+          if (compileParsed && typeof compileParsed.errorCount === 'number') compileOk = compileOk && compileParsed.errorCount === 0;
+        } catch (e) {
+          compileText = 'ERROR ejecutando CompileAndDiagnosePlc: ' + (e.message || e);
+        }
+      }
+      let cp = null;
+      let finishError = '';
+      try { cp = await checkpoints.finish(checkpoint, { toolOk: Boolean(importOk && compileOk) }); }
+      catch (e) { finishError = e.message || String(e); }
+      tiaCheckedAt = 0;
+      const meta = cp || checkpoint;
+      const report = {
+        template: plan.template, blockName: plan.blockName, blockNumber: plan.blockNumber,
+        softwarePath: plan.softwarePath, checkpointId: meta ? meta.id : '',
+        importOk: importOk, compileOk: compileOk,
+        compileErrorCount: compileParsed && typeof compileParsed.errorCount === 'number' ? compileParsed.errorCount : null,
+        toolOk: Boolean(importOk && compileOk),
+        toolText: String(importText + '\n\n' + compileText).slice(0, 8000),
+        diff: cp && cp.diff ? cp.diff : (finishError ? 'No se pudo calcular el diff posterior: ' + finishError : ''),
+        warnings: cp && cp.warnings ? cp.warnings : [],
+        archivePath: meta && meta.archive && meta.archive.path ? meta.archive.path : '',
+      };
+      log('Plantilla aplicada: ' + plan.template.name + ' · ' + plan.blockName + ' · importOk=' + importOk + ' compileOk=' + compileOk);
+      return sendJson(res, 200, { ok: Boolean(importOk && compileOk), report: report });
+    } catch (e) {
+      log('Plantilla apply error: ' + (e.stack || e.message || e));
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+      if (tempDir) {
+        try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+      }
+    }
   }
 
   if (method === 'POST' && pathname === '/api/rollback') {

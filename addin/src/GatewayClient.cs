@@ -50,6 +50,32 @@ namespace TIAgentAI
             return JsonUtil.ParseObject(body);
         }
 
+        public async Task<Dictionary<string, object>> GetTemplatesAsync()
+        {
+            HttpResponseMessage resp = await _http.GetAsync("api/templates").ConfigureAwait(false);
+            string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) throw new Exception(ErrorMessage(resp, body));
+            return JsonUtil.ParseObject(body);
+        }
+
+        public async Task<Dictionary<string, object>> PostTemplatePreviewAsync(string id, Dictionary<string, object> parameters, string softwarePath)
+        {
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["id"] = id;
+            body["params"] = parameters ?? new Dictionary<string, object>();
+            body["softwarePath"] = softwarePath ?? "";
+            return await PostJsonAsync("api/templates/preview", body).ConfigureAwait(false);
+        }
+
+        public async Task<Dictionary<string, object>> PostTemplateApplyAsync(string id, Dictionary<string, object> parameters, string softwarePath)
+        {
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["id"] = id;
+            body["params"] = parameters ?? new Dictionary<string, object>();
+            body["softwarePath"] = softwarePath ?? "";
+            return await PostJsonAsync("api/templates/apply", body).ConfigureAwait(false);
+        }
+
         public async Task<Dictionary<string, object>> PostSettingsAsync(Dictionary<string, object> payload)
         {
             return await PostJsonAsync("api/settings", payload).ConfigureAwait(false);
