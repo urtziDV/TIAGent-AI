@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -41,6 +41,8 @@ namespace TIAgentAI
         private Button _settingsButton;
         private Button _newChatButton;
         private Button _refreshButton;
+        private Button _rollbackButton;
+        private Button _auditButton;
         private CheckBox _allowWriteCheck;
         private TextBox _input;
         private Label _statusLabel;
@@ -164,7 +166,7 @@ namespace TIAgentAI
             root.RowCount = 3;
             root.BackColor = _bg;
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 88f));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 116f));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 96f));
             root.SuspendLayout();
@@ -250,6 +252,16 @@ namespace TIAgentAI
             _refreshButton.Location = new Point(836, 8);
             _refreshButton.Click += async delegate { await RefreshAsync(); };
             header.Controls.Add(_refreshButton);
+
+            _rollbackButton = MakeButton("Deshacer último cambio", 210);
+            _rollbackButton.Location = new Point(12, 84);
+            _rollbackButton.Click += async delegate { await RollbackLatestAsync(); };
+            header.Controls.Add(_rollbackButton);
+
+            _auditButton = MakeButton("Auditoría", 100);
+            _auditButton.Location = new Point(230, 84);
+            _auditButton.Click += async delegate { await AuditAsync(); };
+            header.Controls.Add(_auditButton);
 
             _allowWriteCheck = new CheckBox();
             _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
@@ -596,6 +608,8 @@ namespace TIAgentAI
             if (_newChatButton != null) _newChatButton.Enabled = enabled;
             if (_allowWriteCheck != null) _allowWriteCheck.Enabled = enabled;
             if (_refreshButton != null) _refreshButton.Enabled = !_busy;
+            if (_rollbackButton != null) _rollbackButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
+            if (_auditButton != null) _auditButton.Enabled = enabled;
         }
 
         private void SetStatus(string text)
@@ -617,12 +631,14 @@ namespace TIAgentAI
             {
                 await _gateway.PostModeAsync(value);
                 SetStatus(value ? "Escritura permitida (con confirmación)" : "Solo lectura");
+                UpdateUiState();
             }
             catch (Exception ex)
             {
                 _settingUi = true;
                 _allowWriteCheck.Checked = !value;
                 _settingUi = false;
+                UpdateUiState();
                 MessageBox.Show(this, "No se pudo cambiar el modo: " + ex.Message, "TIAgent AI",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -821,7 +837,8 @@ namespace TIAgentAI
                 catch { argsJson = "{}"; }
                 bool allow = false;
                 bool remember = false;
-                using (ApprovalForm dlg = new ApprovalForm(tool, argsJson))
+                string preview = JsonUtil.Str(ev, "preview", "");
+                using (ApprovalForm dlg = new ApprovalForm(tool, argsJson, preview))
                 {
                     DialogResult dr = dlg.ShowDialog(this);
                     allow = dr == DialogResult.OK;
@@ -830,6 +847,17 @@ namespace TIAgentAI
                 AddInLog.Write("Aprobación " + tool + " -> " + allow + " (recordar=" + remember + ")");
                 try { await _gateway.PostApprovalAsync(id, allow, remember); }
                 catch (Exception ex) { AppendError("No se pudo enviar la aprobación: " + ex.Message); }
+            }
+            else if (type == "change")
+            {
+                string checkpointId = JsonUtil.Str(ev, "checkpointId", "");
+                string tool = JsonUtil.Str(ev, "tool", "");
+                string text = JsonUtil.Str(ev, "text", "");
+                string title = "Cambio aplicado";
+                if (checkpointId.Length > 0) title += " · checkpoint " + checkpointId;
+                if (tool.Length > 0) title += " · " + tool;
+                AppendReport(title, text, true);
+                SetStatus("Listo. Puedes deshacer el último cambio.");
             }
             else if (type == "error")
             {
@@ -982,6 +1010,20 @@ namespace TIAgentAI
             AddInLog.Write("Error mostrado: " + message);
         }
 
+        private void AppendReport(string title, string text, bool ok)
+        {
+            if (_closing) return;
+            FlushAssistantText();
+            bool follow = IsTranscriptAtBottom();
+            EnsureBlankLine();
+            AppendRich(title + "\n", ok ? _okColor : _errColor, _boldFont);
+            string t = (text ?? "").TrimEnd();
+            t = t.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "\r\n");
+            if (t.Length > 16000) t = t.Substring(0, 16000) + "\r\n…";
+            if (t.Length > 0) AppendRich(t + "\r\n", _textColor, _monoFont);
+            if (follow) ScrollTranscriptToEnd();
+        }
+
         private async Task OpenSettingsAsync()
         {
             if (_busy) return;
@@ -1004,6 +1046,73 @@ namespace TIAgentAI
                 AddInLog.Write("Settings error: " + ex);
                 MessageBox.Show(this, "Error abriendo la configuración: " + ex.Message, "TIAgent AI",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private async Task RollbackLatestAsync()
+        {
+            if (_busy || !_uiReady) return;
+            if (_allowWriteCheck == null || !_allowWriteCheck.Checked)
+            {
+                MessageBox.Show(this, "Activa «Permitir cambios en el proyecto (con confirmación)» para poder deshacer un cambio.",
+                    "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            DialogResult dr = MessageBox.Show(this,
+                "Se restaurará el estado anterior al último checkpoint del proyecto (bloques, tipos, tablas y etiquetas).\r\n\r\n" +
+                "Los cambios posteriores del agente se perderán. ¿Continuar?",
+                "TIAgent AI · Deshacer último cambio", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (dr != DialogResult.Yes) return;
+
+            SetBusy(true);
+            SetStatus("Deshaciendo el último cambio…");
+            try
+            {
+                Dictionary<string, object> res = await _gateway.PostRollbackAsync("");
+                AppendReport("Cambio deshecho", JsonUtil.Str(res, "text", ""), true);
+                SetStatus("Listo. Deshecho el último cambio.");
+            }
+            catch (Exception ex)
+            {
+                AppendError("No se pudo deshacer el último cambio: " + ex.Message);
+                SetStatus("Error");
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
+            }
+            if (!_closing) await RefreshStatusOnlyAsync();
+        }
+
+        private async Task AuditAsync()
+        {
+            if (_busy || !_uiReady) return;
+            SetBusy(true);
+            SetStatus("Auditando el proyecto…");
+            try
+            {
+                Dictionary<string, object> res = await _gateway.PostAuditAsync();
+                Dictionary<string, object> report = res.ContainsKey("report") ? JsonUtil.AsDict(res["report"]) : null;
+                string text = report != null ? JsonUtil.Str(report, "text", "") : JsonUtil.Str(res, "text", "");
+                AppendReport("Auditoría del proyecto", text, true);
+                SetStatus("Listo. Auditoría completada.");
+            }
+            catch (Exception ex)
+            {
+                AppendError("No se pudo completar la auditoría: " + ex.Message);
+                SetStatus("Error");
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
             }
         }
 

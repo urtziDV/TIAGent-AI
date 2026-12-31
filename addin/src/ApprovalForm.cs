@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -14,7 +14,17 @@ namespace TIAgentAI
             get { return _remember != null && _remember.Checked; }
         }
 
+        private static string NormalizeNewlines(string text)
+        {
+            return (text ?? "").Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "\r\n");
+        }
+
         public ApprovalForm(string toolName, string argsJson)
+            : this(toolName, argsJson, "")
+        {
+        }
+
+        public ApprovalForm(string toolName, string argsJson, string previewText)
         {
             Text = "TIAgent AI · Permiso requerido";
             Width = 760;
@@ -52,7 +62,7 @@ namespace TIAgentAI
             root.Controls.Add(title, 0, 0);
 
             Label warning = new Label();
-            warning.Text = "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta y los argumentos.";
+            warning.Text = "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta, los argumentos y la vista previa.";
             warning.AutoSize = true;
             warning.MaximumSize = new Size(700, 0);
             warning.ForeColor = Color.FromArgb(71, 85, 105);
@@ -67,6 +77,14 @@ namespace TIAgentAI
             toolLabel.Margin = new Padding(0, 0, 0, 10);
             root.Controls.Add(toolLabel, 0, 2);
 
+            TabControl tabs = new TabControl();
+            tabs.Dock = DockStyle.Fill;
+            tabs.Font = new Font("Segoe UI", 9f);
+            tabs.Padding = new Point(12, 5);
+
+            TabPage argsTab = new TabPage("Argumentos");
+            argsTab.BackColor = Color.White;
+            argsTab.Padding = new Padding(3);
             TextBox argsBox = new TextBox();
             argsBox.Dock = DockStyle.Fill;
             argsBox.Multiline = true;
@@ -77,8 +95,30 @@ namespace TIAgentAI
             argsBox.BackColor = Color.White;
             argsBox.ForeColor = Color.FromArgb(15, 23, 42);
             argsBox.BorderStyle = BorderStyle.FixedSingle;
-            argsBox.Text = argsJson ?? "";
-            root.Controls.Add(argsBox, 0, 3);
+            argsBox.Text = NormalizeNewlines(argsJson);
+            argsTab.Controls.Add(argsBox);
+            tabs.TabPages.Add(argsTab);
+
+            TabPage previewTab = new TabPage("Vista previa");
+            previewTab.BackColor = Color.White;
+            previewTab.Padding = new Padding(3);
+            TextBox previewBox = new TextBox();
+            previewBox.Dock = DockStyle.Fill;
+            previewBox.Multiline = true;
+            previewBox.ReadOnly = true;
+            previewBox.ScrollBars = ScrollBars.Both;
+            previewBox.WordWrap = false;
+            previewBox.Font = new Font("Consolas", 9f);
+            previewBox.BackColor = Color.White;
+            previewBox.ForeColor = Color.FromArgb(15, 23, 42);
+            previewBox.BorderStyle = BorderStyle.FixedSingle;
+            previewBox.Text = NormalizeNewlines(string.IsNullOrWhiteSpace(previewText)
+                ? "No hay una simulación previa para esta herramienta.\r\nSe guardará un checkpoint de seguridad antes de aplicar el cambio."
+                : previewText);
+            previewTab.Controls.Add(previewBox);
+            tabs.TabPages.Add(previewTab);
+            if (!string.IsNullOrWhiteSpace(previewText)) tabs.SelectedTab = previewTab;
+            root.Controls.Add(tabs, 0, 3);
 
             _remember = new CheckBox();
             _remember.Text = "Recordar esta herramienta durante esta conversación";

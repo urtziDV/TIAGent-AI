@@ -49,7 +49,7 @@ async function waitTia(timeoutMs) {
 
 async function chat(message, approve, expectApproval) {
   const events = [];
-  const result = { text: '', events: events, approvals: [], tools: [], toolResults: [], errors: [], done: false };
+  const result = { text: '', events: events, approvals: [], tools: [], toolResults: [], changes: [], errors: [], done: false };
   const res = await fetch(BASE + '/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -80,6 +80,7 @@ async function chat(message, approve, expectApproval) {
         if (ev.type === 'text_delta') result.text += ev.delta || '';
         if (ev.type === 'tool_call') result.tools.push(ev.name);
         if (ev.type === 'tool_result') result.toolResults.push(ev);
+        if (ev.type === 'change') result.changes.push(ev);
         if (ev.type === 'approval_request') {
           result.approvals.push(ev);
           await sleep(150);
@@ -122,10 +123,23 @@ async function scenario(name, opts) {
   }
   if (opts.verifyFile) check('archivo SCL creado', fs.existsSync(opts.verifyFile));
   if (opts.expectTextIncludes) check('respuesta contiene "' + opts.expectTextIncludes + '"', r.text.includes(opts.expectTextIncludes));
+  if (opts.expectChange) check('emite evento de diff/checkpoint', r.changes.length > 0 && Boolean(r.changes[0].checkpointId));
+  if (opts.expectPreview) check('la aprobación incluye vista previa', r.approvals.some((a) => a.preview && String(a.preview).trim().length > 0));
+  if (opts.rollbackFile) {
+    const cps = await get('/api/checkpoints');
+    const fileCp = (cps.checkpoints || []).find((c) => c.kind === 'file' && !c.rolledBack);
+    if (!fileCp) check('checkpoint de archivo listado', false);
+    else {
+      const rb = await post('/api/rollback', { id: fileCp.id });
+      check('rollback de archivo responde ok', Boolean(rb && rb.ok));
+      check('rollback elimina el archivo nuevo', !fs.existsSync(opts.verifyFile));
+    }
+  }
   console.log('\n=== ' + name + ' ===');
   console.log('tools:', r.tools.join(', ') || '(ninguna)');
   console.log('aprobaciones:', r.approvals.map((a) => a.tool).join(', ') || '(ninguna)');
   console.log('tool results:', r.toolResults.map((t) => t.name + ':' + (t.ok ? 'ok' : 'ERR')).join(', ') || '(ninguno)');
+  console.log('checkpoints/diff:', r.changes.map((c) => c.checkpointId + ':' + String(c.text || '').slice(0, 80).replace(/\s+/g, ' ')).join(' | ') || '(ninguno)');
   console.log('errores:', r.errors.join(' | ') || '(ninguno)');
   console.log('texto final:', (r.text || '').replace(/\s+/g, ' ').slice(0, 400));
   console.log('checks OK:', ok.join('; ') || '(ninguno)');
@@ -142,7 +156,18 @@ async function scenario(name, opts) {
     const scl = path.join(os.tmpdir(), 'TIAgentAI_mock_test.scl');
     try { fs.unlinkSync(scl); } catch (e) { /* no existía */ }
     await scenario('1. Solo lectura: árbol del proyecto', { mode: 'read', message: 'dame el arbol del proyecto', approve: true, expectTools: ['GetProjectTree'], expectToolOk: true });
-    await scenario('2. Escritura con aprobación: fichero SCL', { mode: 'write', message: 'crea un archivo scl de prueba', approve: true, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile', expectToolOk: true, verifyFile: scl });
+    console.log('\n=== Auditoría de solo lectura ===');
+    try {
+      const audit = await post('/api/audit', {});
+      const auditOk = Boolean(audit && audit.ok && audit.report && Array.isArray(audit.report.software) && audit.report.software.length > 0);
+      console.log('auditoría:', auditOk ? 'ok · ' + JSON.stringify(audit.report.summary) : 'sin informe');
+      console.log(auditOk ? 'ESCENARIO OK' : 'CHECK FALLIDOS: la auditoría no devolvió el proyecto');
+      if (!auditOk) failures++;
+    } catch (e) {
+      failures++;
+      console.log('CHECK FALLIDOS: auditoría: ' + (e.message || e));
+    }
+    await scenario('2. Escritura con aprobación: fichero SCL', { mode: 'write', message: 'crea un archivo scl de prueba', approve: true, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile', expectToolOk: true, verifyFile: scl, expectChange: true, expectPreview: true, rollbackFile: true });
     await scenario('3. Solo lectura: intento de guardar bloqueado', { mode: 'read', message: 'intenta guardar el proyecto', approve: true, expectTools: ['SaveProject'], expectBlocked: true, expectToolOk: false });
     await scenario('4. Escritura: compilar (sin aprobación extra)', { mode: 'write', message: 'compila el plc', approve: true, expectTools: ['CompileAndDiagnosePlc'], expectToolOk: true });
     await scenario('5. Solo lectura: tags (herramienta no-lite)', { mode: 'read', message: 'dame las tags', approve: true, expectTools: ['GetPlcTags'], expectToolOk: true });

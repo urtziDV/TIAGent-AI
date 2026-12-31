@@ -67,6 +67,18 @@ namespace TIAgentAI
             return await PostJsonAsync("api/reset", new Dictionary<string, object>()).ConfigureAwait(false);
         }
 
+        public async Task<Dictionary<string, object>> PostRollbackAsync(string id)
+        {
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            if (!string.IsNullOrWhiteSpace(id)) body["id"] = id;
+            return await PostJsonAsync("api/rollback", body).ConfigureAwait(false);
+        }
+
+        public async Task<Dictionary<string, object>> PostAuditAsync()
+        {
+            return await PostJsonAsync("api/audit", new Dictionary<string, object>()).ConfigureAwait(false);
+        }
+
         public async Task<Dictionary<string, object>> PostApprovalAsync(string id, bool allow, bool remember)
         {
             Dictionary<string, object> body = new Dictionary<string, object>();

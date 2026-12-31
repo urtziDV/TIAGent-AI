@@ -1,5 +1,29 @@
 # Changelog / Cambios
 
+## 0.5.0 — 2026-12-31
+
+### Español
+
+- **Checkpoints seguros** antes de cada escritura aprobada: bloques XML/.s7dcl (V20+), tipos, tablas de etiquetas y archivo `.zap` completo.
+- **Vista previa** en la aprobación: simulación dryRun cuando la herramienta lo soporta y diff de archivo para `WritePlcSclSourceFile`.
+- **Diff posterior** en el chat y botón **Deshacer último cambio**; restaura bloques, tipos, tablas y etiquetas y elimina objetos nuevos. Retención de 20 checkpoints.
+- **Auditoría de proyecto** de solo lectura: direcciones duplicadas, etiquetas sin comentario, tablas vacías, bloques inconsistentes y uso de etiquetas/tipos (heurística).
+- Se retiran del agente las herramientas de fuentes externas para no permitir cambios no reversibles; `WritePlcSclSourceFile` sigue disponible.
+- Pruebas unitarias y de integración ampliadas: auditoría, vista previa, diff y rollback de archivo.
+- Versión 0.5.0. **V20 sigue sin paquete precompilado** (requiere su SDK).
+- Limitaciones del rollback 0.5.0: sin software units, sin restauración de fuentes externas, pueden quedar carpetas vacías nuevas.
+
+### English
+
+- **Safe checkpoints** before every approved write: XML/.s7dcl blocks (V20+), types, tag tables and a full `.zap` archive.
+- **Preview** in the approval dialog: dryRun simulation where supported and a file diff for `WritePlcSclSourceFile`.
+- **Post-write diff** in the chat and an **Undo last change** button; it restores blocks, types, tables and tags and removes new objects. Keeps 20 checkpoints.
+- **Read-only project audit**: duplicate addresses, tags without comments, empty tables, inconsistent blocks and tag/type usage (heuristic).
+- External-source tools are no longer exposed to the agent to avoid non-reversible changes; `WritePlcSclSourceFile` remains available.
+- Unit and integration tests expanded: audit, preview, diff and file rollback.
+- Version 0.5.0. **V20 still has no prebuilt package** (SDK required).
+- 0.5.0 rollback limitations: no software units, no external-source restoration, newly created empty folders may remain.
+
 ## 0.4.1 — 2026-12-31
 
 ### Español

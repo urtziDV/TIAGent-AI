@@ -20,6 +20,7 @@ if (-not (Test-Path $node)) { $node = (Get-Command node).Source }
 
 $env:TIAGENT_AI_CONFIG = $cfg
 $env:TIAGENT_AI_LOG_DIR = $logs
+$env:TIAGENT_AI_CHECKPOINTS_DIR = Join-Path $logs 'checkpoints'
 $mockOut = Join-Path $logs 'mock.out.log'; $mockErr = Join-Path $logs 'mock.err.log'
 $gwOut = Join-Path $logs 'gateway.out.log'; $gwErr = Join-Path $logs 'gateway.err.log'
 Remove-Item $mockOut, $mockErr, $gwOut, $gwErr -ErrorAction SilentlyContinue

@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.4.1** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.5.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -10,8 +10,8 @@
 
 TIAgent AI adds **TIAgent AI** to the project tree context menu in TIA Portal. Selecting **Abrir TIAgent AI...** opens a chat window on its own thread. From there you can:
 
-- inspect the open project: tree, devices, blocks, tags, UDTs, external sources, logic and cross-references;
-- create or modify SCL/LAD/DB blocks, tags, UDTs and external sources;
+- inspect the open project: tree, devices, blocks, tags, UDTs, logic and cross-references;
+- create or modify SCL/LAD/DB blocks, tags, UDTs and external SCL files;
 - compile and diagnose;
 - save the project;
 - work with **DeepSeek, Claude, OpenAI or Gemini**, switching provider and model.
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.4.1.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.5.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -125,7 +125,8 @@ On V19 the context menu entry has no icon (the icon API exists from V20). The ic
    - **Proveedor** and **Modelo**;
    - **Nuevo chat** and **Configurar claves**;
    - the **Permitir cambios en el proyecto (con confirmación)** checkbox;
-   - the **TIA conectado · project name** status and the session status.
+   - the **TIA conectado · project name** status and the session status;
+   - the **Undo last change** (write mode required) and **Audit** buttons.
 5. If the provider has no key, click **Configurar claves** and add one.
 6. Type the request and click **Enviar** (or press `Ctrl+Enter`).
 
@@ -162,13 +163,13 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - The Add-In starts in **read-only** mode.
 - Enable **Permitir cambios en el proyecto (con confirmación)** to allow writes. The state is held in the gateway session and the Add-In posts the change to `/api/mode`.
 - Tools such as `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` or `SaveProject` ask for approval or are blocked depending on the mode and gateway policy.
-- The approval dialog shows the **tool** and its **arguments**. You can **Permitir**, **Denegar** or check **Recordar esta herramienta durante esta conversación**.
+- The approval dialog shows the **tool** and its **arguments** in two tabs: **Arguments** and **Preview** (dry-run or diff). You can **Permitir**, **Denegar** or check **Recordar esta herramienta durante esta conversación**.
 - Read tools run without asking.
 - PLC download/online, delete, project open/close/create, hardware, HMI and release tools are excluded.
 
 <p align="center"><img src="screenshots/tia-approval.png" alt="Write approval dialog" width="480"></p>
 
-*Approval dialog: it shows the tool and its arguments. The arguments in the screenshot are sample data.*
+*Approval dialog with Argument and Preview tabs. The arguments in the screenshot are sample data.*
 
 ### 4.3. Chat and session
 
@@ -182,6 +183,23 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 
 *Animated demo with sample text: batched flushing keeps auto-scroll stable without moving the input box. TIA status is real; no model was called and no project was modified.*
 
+### 4.4. Safe changes and audit
+
+**Checkpoint and rollback**
+
+- Before every approved write, the gateway creates a checkpoint under `%LOCALAPPDATA%\TIAgentAI\checkpoints\<id>`.
+- It saves the blocks as XML, the types and the tag tables; on TIA V20+ it also saves readable `.s7dcl` text. If the project is saved, it also creates a full `.zap` archive.
+- The **Preview** tab of the approval dialog shows a `dryRun` simulation when the tool supports it, and the file diff for `WritePlcSclSourceFile`. For other tools it shows the plan and the diff is shown after applying.
+- After the change, the diff appears in the chat. The **Undo last change** button restores the previous state; it requires write mode. The last 20 checkpoints are kept.
+- Rollback restores blocks, types, tables and tags, and removes new objects created by the agent. Limitations: it does not support projects with **software units**; it does not restore TIA external sources (those tools are not exposed); newly created empty folders may remain. The `.zap` can be used for a full manual recovery.
+- Automatic rollback is skipped if the complete checkpoint could not be created; the agent reports it and does not apply the change.
+
+**Audit**
+
+- The **Audit** button runs a read-only analysis and prints the report in the chat.
+- It checks duplicate addresses, tags without comments, empty tables, inconsistent blocks and, as a heuristic, tags or types that do not appear in the block text.
+- It does not compile and does not replace a security review. Tag and type usage does not analyse HMI, runtime or external sources.
+
 ## 5. Configuration and paths
 
 | Item | Path |
@@ -190,6 +208,7 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 | Installed gateway | `%LOCALAPPDATA%\TIAgentAI\gateway` |
 | Gateway configuration | `%APPDATA%\TIAgentAI\config.json` |
 | Logs | `%LOCALAPPDATA%\TIAgentAI\logs` (`addin.log`, `gateway.log`, `gateway.err.log`, `tia-mcp.log`) |
+| Checkpoints | `%LOCALAPPDATA%\TIAgentAI\checkpoints` (last 20) |
 | Repository packages | `addin\dist\v19\...`, `addin\dist\v21\...` (V20 is built) |
 
 The gateway binds to `127.0.0.1` only. Default ports:
@@ -292,7 +311,7 @@ Endpoints:
 
 ### The window is blank or says “No responde”
 
-- Use version **0.4.1** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
+- Use version **0.5.0** or newer. The window runs on its own STA thread through `Application.Run`; earlier versions could hang on TIA’s command thread.
 - After updating the Add-In, close TIA completely and open it again.
 - Inspect `addin.log`; it records window and gateway startup.
 

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const http = require('http');
 const fs = require('fs');
@@ -8,8 +8,10 @@ const {
 } = require('./lib/config');
 const { TiaMcpClient } = require('./lib/tiaMcp');
 const { Agent, AgentSession } = require('./lib/agent');
+const { CheckpointManager } = require('./lib/checkpoints');
+const { auditProject } = require('./lib/audit');
 
-const VERSION = '0.4.1';
+const VERSION = '0.5.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -43,7 +45,12 @@ const mcpCfg = Object.assign({}, selectedTiaMcp, { logDir: LOG_DIR, maxToolResul
 const tiaClient = new TiaMcpClient(mcpCfg, log);
 const session = new AgentSession('default');
 session.allowWrite = false;
-const agent = new Agent(tiaClient, config, log);
+const checkpoints = new CheckpointManager(tiaClient, {
+  log: log,
+  tiaVersion: activeTiaVersion,
+  retention: config.checkpointRetention || 20,
+});
+const agent = new Agent(tiaClient, config, log, { checkpoints: checkpoints });
 
 let tiaState = { connected: false, running: false, project: '', count: 0, reason: 'Aún sin comprobar' };
 let tiaCheckedAt = 0;
@@ -169,6 +176,66 @@ async function handleApi(req, res, url) {
     session.reset();
     log('Chat nuevo');
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (method === 'GET' && pathname === '/api/checkpoints') {
+    const list = checkpoints.list({ project: tiaState.project || '', limit: 50 });
+    return sendJson(res, 200, {
+      ok: true,
+      checkpoints: list.map((m) => ({
+        id: m.id, createdAt: m.createdAt, kind: m.kind, project: m.project, tool: m.tool,
+        argsSummary: m.argsSummary, status: m.status, rolledBackAt: m.rolledBackAt || '',
+        archivePath: m.archive && m.archive.path ? m.archive.path : '',
+        hasDiff: Boolean(m.diff), rolledBack: Boolean(m.rolledBackAt),
+      })),
+      latest: checkpoints.latestActive(tiaState.project || '') ? checkpoints.latestActive(tiaState.project || '').id : '',
+    });
+  }
+
+  if (method === 'POST' && pathname === '/api/rollback') {
+    let body;
+    try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de deshacer.' });
+    if (!session.allowWrite) return sendJson(res, 409, { ok: false, error: 'Activa "Permitir cambios en el proyecto" para poder deshacer un cambio.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    const wantedId = body && body.id ? String(body.id) : '';
+    let target = null;
+    try {
+      target = checkpoints.latestActive(st.project || '');
+    } catch (e) { /* ignore */ }
+    if (!target) return sendJson(res, 404, { ok: false, error: 'No hay ningún cambio reversible para este proyecto.' });
+    const id = wantedId || target.id;
+    session.busy = true;
+    try {
+      const result = await checkpoints.rollback(id, { project: st.project || '' });
+      tiaCheckedAt = 0;
+      log('Rollback completado: ' + id);
+      return sendJson(res, 200, { ok: true, id: id, text: result.text, result: result.result });
+    } catch (e) {
+      log('Rollback error: ' + (e.stack || e.message || e));
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/audit') {
+    try { await readBody(req); } catch (e) { /* consume el cuerpo aunque no se use */ }
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de auditar.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const report = await auditProject(tiaClient, { tiaVersion: activeTiaVersion });
+      log('Auditoría completada: ' + report.project + ' · hallazgos=' + report.findings.length);
+      return sendJson(res, 200, { ok: true, report: report });
+    } catch (e) {
+      log('Auditoría error: ' + (e.stack || e.message || e));
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
   }
 
   if (method === 'POST' && pathname === '/api/approval') {

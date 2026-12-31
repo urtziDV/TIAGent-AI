@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.4.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.5.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -11,7 +11,7 @@
 TIAgent AI añade **TIAgent AI** al menú contextual del árbol de proyecto de TIA Portal. Al pulsar **Abrir TIAgent AI...** se abre una ventana de chat en un hilo propio. Desde ella puedes:
 
 - consultar el proyecto abierto: árbol, dispositivos, bloques, tags, UDTs, fuentes, lógica, referencias cruzadas;
-- generar o modificar bloques SCL/LAD/DB, tags, UDTs y fuentes externas;
+- generar o modificar bloques SCL/LAD/DB, tags, UDTs y archivos SCL externos;
 - compilar y diagnosticar;
 - guardar el proyecto;
 - trabajar con **DeepSeek, Claude, OpenAI o Gemini**, cambiando de proveedor y modelo.
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.4.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.5.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -125,7 +125,8 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
    - **Proveedor** y **Modelo**;
    - **Nuevo chat** y **Configurar claves**;
    - la casilla **Permitir cambios en el proyecto (con confirmación)**;
-   - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión.
+   - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
+   - los botones **Deshacer último cambio** (con modo escritura) y **Auditoría**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
 6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
 
@@ -162,13 +163,13 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Al abrir el Add-In el modo es **solo lectura**.
 - Marca **Permitir cambios en el proyecto (con confirmación)** para permitir escrituras. El estado se mantiene en la sesión del gateway y el Add-In envía el cambio por `/api/mode`.
 - Herramientas como `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` o `SaveProject` pedirán aprobación o quedarán bloqueadas según el modo y la política del gateway.
-- La aprobación muestra la **herramienta** y sus **argumentos** en un diálogo. Puedes **Permitir**, **Denegar** o marcar **Recordar esta herramienta durante esta conversación**.
+- La aprobación muestra la **herramienta** y los **argumentos** en dos pestañas: **Argumentos** y **Vista previa** (dry-run o diff). Puedes **Permitir**, **Denegar** o marcar **Recordar esta herramienta durante esta conversación**.
 - Las herramientas de lectura se ejecutan sin preguntar.
 - No hay herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, HMI ni release.
 
 <p align="center"><img src="screenshots/tia-approval.png" alt="Diálogo de aprobación de escritura" width="480"></p>
 
-*Diálogo de aprobación: muestra la herramienta y los argumentos. Los argumentos de la captura son de ejemplo.*
+*Diálogo de aprobación con pestañas Argumentos y Vista previa. En la captura los argumentos son de ejemplo.*
 
 ### 4.3. Chat y sesión
 
@@ -182,6 +183,23 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 
 *Demostración animada con texto de ejemplo: el volcado por lotes mantiene el auto-scroll sin mover el cuadro de entrada. El estado de TIA es real; no se llamó a ningún modelo ni se modificó el proyecto.*
 
+### 4.4. Cambios seguros y auditoría
+
+**Checkpoint y rollback**
+
+- Antes de cada escritura aprobada, el gateway crea un checkpoint en `%LOCALAPPDATA%\TIAgentAI\checkpoints\<id>`.
+- Guarda los bloques en XML, los tipos y las tablas de etiquetas; en TIA V20+ añade el texto legible `.s7dcl`. Si el proyecto está guardado, crea además un archivo `.zap` completo.
+- La pestaña **Vista previa** del diálogo de aprobación muestra una simulación `dryRun` cuando la herramienta lo soporta y el diff del archivo para `WritePlcSclSourceFile`. En otras herramientas se muestra el plan y el diff se enseña después de aplicar.
+- Tras aplicar el cambio, el diff aparece en el chat. El botón **Deshacer último cambio** restaura el estado anterior; requiere el modo escritura. Se conservan los últimos 20 checkpoints.
+- El rollback restaura bloques, tipos, tablas y etiquetas, y elimina los objetos nuevos creados por el agente. Limitaciones: no soporta proyectos con **software units**; no restaura fuentes externas de TIA (sus herramientas no se exponen); pueden quedar carpetas vacías nuevas. El `.zap` sirve para recuperación manual completa.
+- El rollback automático no se ejecuta si no se pudo crear el checkpoint completo; en ese caso el agente informa y no aplica el cambio.
+
+**Auditoría**
+
+- El botón **Auditoría** ejecuta un análisis de solo lectura y muestra el informe en el chat.
+- Comprueba direcciones duplicadas, etiquetas sin comentario, tablas vacías, bloques inconsistentes y, como heurística, etiquetas o tipos que no aparecen en el texto de los bloques.
+- No compila ni sustituye una revisión de seguridad. El uso de etiquetas y tipos no analiza HMI, runtime ni fuentes externas.
+
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -190,6 +208,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 | Gateway instalado | `%LOCALAPPDATA%\TIAgentAI\gateway` |
 | Configuración del gateway | `%APPDATA%\TIAgentAI\config.json` |
 | Logs | `%LOCALAPPDATA%\TIAgentAI\logs` (`addin.log`, `gateway.log`, `gateway.err.log`, `tia-mcp.log`) |
+| Checkpoints | `%LOCALAPPDATA%\TIAgentAI\checkpoints` (últimos 20) |
 | Paquetes del repositorio | `addin\dist\v19\...`, `addin\dist\v21\...` (V20 se genera) |
 
 El gateway escucha solo en `127.0.0.1`. Puertos por defecto:
@@ -292,7 +311,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.4.1** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.5.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 
