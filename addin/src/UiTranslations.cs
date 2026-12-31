@@ -270,6 +270,8 @@ namespace TIAgentAI
             d["Permitir cambios (con confirmación)"] = "Allow changes (with confirmation)";
             d["Los cambios en el proyecto piden confirmación."] = "Project changes ask for confirmation.";
             d["TIA Portal no está abierto"] = "TIA Portal is not open";
+            d["Escribe una instrucción…  (Enter envía · Shift+Enter nueva línea)"] = "Type an instruction…  (Enter sends · Shift+Enter new line)";
+            d["Enter: enviar\nShift+Enter: nueva línea\nCtrl+Enter: enviar\nCtrl+N: nuevo chat\nCtrl+E: exportar conversación\nCtrl+F: buscar\nF3: siguiente resultado\nCtrl+L: ir al cuadro de texto"] = "Enter: send\nShift+Enter: new line\nCtrl+Enter: send\nCtrl+N: new chat\nCtrl+E: export conversation\nCtrl+F: search\nF3: next result\nCtrl+L: focus input";
             return d;
         }
 

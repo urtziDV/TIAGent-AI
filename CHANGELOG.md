@@ -1,5 +1,17 @@
 # Changelog / Cambios
 
+## 0.15.1 — 2026-12-31
+
+### Español
+
+- **Enter envía** el mensaje desde el cuadro de texto. **Shift+Enter** añade una línea y **Ctrl+Enter** sigue enviando.
+- Actualizados el placeholder, el diálogo de atajos (ES/EN), README y manuales.
+
+### English
+
+- **Enter sends** the message from the input box. **Shift+Enter** inserts a new line and **Ctrl+Enter** still sends.
+- Updated placeholder, shortcut dialog (ES/EN), README and manuals.
+
 ## 0.15.0 — 2026-12-31
 
 ### Español

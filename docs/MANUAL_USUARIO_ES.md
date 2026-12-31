@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.15.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.15.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.15.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.15.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -132,7 +132,7 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
    - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
 - los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas**, **Git**, **Registro** y el menú **Más**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
-6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
+6. Escribe la consulta y pulsa **Enviar** o `Enter` (`Shift+Enter` añade una línea; `Ctrl+Enter` también envía).
 
 ### 4.1. Configurar proveedor y clave
 
@@ -268,7 +268,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
   - **Buscar en la conversación…** (Ctrl+F) y **F3**: busca el siguiente resultado sin distinguir mayúsculas.
   - **Plantillas de prompt**: inserta prompts de ejemplo en el cuadro de texto.
   - **Atajos de teclado**: muestra la lista de atajos.
-- Atajos: Ctrl+Enter envía, Ctrl+N inicia un chat nuevo, Ctrl+L lleva al cuadro de texto, Ctrl+E exporta y Ctrl+F/F3 buscan.
+- Atajos: Enter envía, Shift+Enter añade una línea, Ctrl+Enter también envía, Ctrl+N inicia un chat nuevo, Ctrl+L lleva al cuadro de texto, Ctrl+E exporta y Ctrl+F/F3 buscan.
 - Cuando el gateway termina una respuesta y la ventana no tiene el foco, la barra de tareas parpadea (aviso de tarea).
 - El historial es local y contiene conversación y contexto de herramientas; no se sube a ningún servidor. Para compartirlo, expórtalo antes a Markdown.
 - La interfaz en inglés está disponible (4.12); el navegador de varios chats guardados sigue pendiente.
@@ -292,7 +292,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 
 - La ventana usa un shell tipo Fluent: barra lateral oscura con accesos, topbar con proveedor/modelo y chips de estado, tarjeta de conversación, compositor redondeado y bienvenida centrada.
 - La bienvenida ofrece **Resumir proyecto**, **Auditar** y **Documentar**: rellenan el cuadro de texto; no envían solas ni cambian el modo de escritura.
-- Los botones tienen estados hover, foco y deshabilitado; se conservan Ctrl+Enter, los atajos, la aprobación y el resto de funciones.
+- Los botones tienen estados hover, foco y deshabilitado; se conserva Enter para enviar (Shift+Enter nueva línea; Ctrl+Enter también), los atajos, la aprobación y el resto de funciones.
 - El conmutador de idioma sigue en **Más**; el menú contextual de TIA se actualiza al reiniciar y los informes del gateway pueden seguir en español.
 
 ### 4.14. Respuestas con Markdown
@@ -418,7 +418,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.15.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.15.1** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

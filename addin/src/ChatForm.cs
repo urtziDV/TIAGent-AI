@@ -649,7 +649,7 @@ namespace TIAgentAI
             _inputPlaceholder.BackColor = Color.White;
             _inputPlaceholder.ForeColor = _muted;
             _inputPlaceholder.Font = new Font(_baseFont.FontFamily, 10.5f);
-            _inputPlaceholder.Text = "Escribe una instrucción…  (Ctrl+Enter)";
+            _inputPlaceholder.Text = "Escribe una instrucción…  (Enter envía · Shift+Enter nueva línea)";
             _inputPlaceholder.TextAlign = ContentAlignment.TopLeft;
             _inputPlaceholder.Padding = new Padding(3, 1, 0, 0);
             _inputPlaceholder.Cursor = Cursors.IBeam;
@@ -1085,9 +1085,10 @@ namespace TIAgentAI
 
         private async void Input_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter && e.Control)
+            if (e.KeyCode == Keys.Enter && !e.Shift)
             {
                 e.SuppressKeyPress = true;
+                e.Handled = true;
                 await SendAsync();
             }
         }
@@ -1858,7 +1859,7 @@ namespace TIAgentAI
         private void ShowShortcuts()
         {
             MessageBox.Show(this,
-                "Ctrl+Enter: enviar\nCtrl+N: nuevo chat\nCtrl+E: exportar conversación\nCtrl+F: buscar\nF3: siguiente resultado\nCtrl+L: ir al cuadro de texto",
+                "Enter: enviar\nShift+Enter: nueva línea\nCtrl+Enter: enviar\nCtrl+N: nuevo chat\nCtrl+E: exportar conversación\nCtrl+F: buscar\nF3: siguiente resultado\nCtrl+L: ir al cuadro de texto",
                 "Atajos de teclado", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
