@@ -73,6 +73,8 @@ The installer source is under `installer/` (Inno Setup 6.7+, preflight detection
 
 ## Screenshots
 
+<p align="center"><em>The window and dialogue screenshots of TIAgent AI are from version 0.18.0.</em></p>
+
 <p align="center">
   <img src="docs/screenshots/tia-chat.png" alt="TIAgent AI chat window with TIA Portal V21" width="760">
 </p>

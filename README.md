@@ -73,6 +73,8 @@ El código del instalador está en `installer/` (Inno Setup 6.7+, detección pre
 
 ## Capturas
 
+<p align="center"><em>Las capturas de la ventana y de los diálogos de TIAgent AI corresponden a la versión 0.18.0.</em></p>
+
 <p align="center">
   <img src="docs/screenshots/tia-chat.png" alt="Ventana de chat de TIAgent AI con TIA Portal V21" width="760">
 </p>
