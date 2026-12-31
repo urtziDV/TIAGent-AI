@@ -5,17 +5,20 @@
 <h1 align="center">TIAgent AI</h1>
 
 <p align="center">
-  <strong>Multi-provider AI agent inside TIA Portal V19, V20 and V21</strong><br>
+  <strong>Multi-provider AI agent inside TIA Portal V19 and V21</strong><br>
   DeepSeek · Claude · OpenAI · Gemini, with controlled read and write access to the open project.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.4.1-blue" alt="Version 0.4.1">
-  <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V20_%7C_V21-orange" alt="TIA Portal V19, V20 and V21">
+  <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V21-orange" alt="TIA Portal V19 and V21">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
   <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4" alt="C# .NET Framework 4.8">
   <img src="https://img.shields.io/badge/Node.js-18%2B-339933" alt="Node.js 18+">
 </p>
+
+> [!IMPORTANT]
+> **V20 is not included.** The repository and installer only ship the Add-In packages for **V19 and V21**. The V20 target is prepared in code and manifest, but **there is no prebuilt V20 `.addin`**; using it requires TIA Portal V20 with its Add-In SDK and the V20 MCP runtime. See [TIA version support](#tia-version-support).
 
 <p align="center">
   <a href="installer/dist/TIAgentAI-Setup-0.4.1.exe"><strong>Installer</strong></a> ·
@@ -29,14 +32,14 @@
 
 ## Overview
 
-**TIAgent AI** is a **TIA Portal V19, V20 and V21 Add-In** that opens a chat window inside the engineering station. The window talks to a **local gateway** that connects to **DeepSeek, Claude, OpenAI or Gemini** and to the **TIA Portal Openness MCP** server. The agent can inspect the open project, create or modify SCL/LAD/DB blocks, tags, UDTs and external sources, compile and save.
+**TIAgent AI** is a **TIA Portal V19 and V21 Add-In** that opens a chat window inside the engineering station. The window talks to a **local gateway** that connects to **DeepSeek, Claude, OpenAI or Gemini** and to the **TIA Portal Openness MCP** server. The agent can inspect the open project, create or modify SCL/LAD/DB blocks, tags, UDTs and external sources, compile and save.
 
 The Add-In does not call Openness directly: it delegates to the gateway and the MCP server. That keeps the model behind a curated tool list and keeps all local traffic on `127.0.0.1`.
 
 > Repository version: **0.4.1**<br>
 > Tested with: **TIA Portal V21** (Windows 10/11), an S7-1200 1214C example project.<br>
 > V19: package compiled and published with its SDK; its window was validated in a .NET Framework host with the V19 assembly.<br>
-> V20: build target prepared; it requires TIA Portal V20 (Add-In SDK) to generate and test the package.<br>
+> **V20 not included**: the build target is prepared; it requires TIA Portal V20 (Add-In SDK) to generate and test the package, plus the V20 MCP runtime.<br>
 > Languages: **C# 5 / .NET Framework 4.8** (Add-In), **JavaScript / Node.js 18+** (gateway), **PowerShell** (installer and tests).
 
 ## Windows installer
@@ -138,7 +141,7 @@ flowchart LR
 
 ## Requirements
 
-- **TIA Portal V19, V20 or V21** on Windows 10/11, with the project open in project view.
+- **TIA Portal V19 or V21** on Windows 10/11, with the project open in project view (V20 only if you build the Add-In with its SDK and have its MCP runtime).
 - .NET Framework 4.8 (used by the Add-In).
 - **Node.js 18 or newer** (tested with 25.8.1).
 - **TIA Portal Openness MCP** with the runtime matching your TIA version (`TiaMcpServer.exe`). Not included in this repository.
