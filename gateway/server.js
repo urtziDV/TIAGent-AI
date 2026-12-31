@@ -18,7 +18,7 @@ const auditTrail = require('./lib/auditTrail');
 const chatHistory = require('./lib/chatHistory');
 const contextIndex = require('./lib/contextIndex');
 
-const VERSION = '0.16.0';
+const VERSION = '0.17.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);

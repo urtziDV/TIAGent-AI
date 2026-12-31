@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.16.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.17.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.16.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.17.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -194,7 +194,7 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - Before every approved write, the gateway creates a checkpoint under `%LOCALAPPDATA%\TIAgentAI\checkpoints\<id>`.
 - It saves the blocks as XML, the types and the tag tables; on TIA V20+ it also saves readable `.s7dcl` text. If the project is saved, it also creates a full `.zap` archive.
 - The **Preview** tab of the approval dialog shows a `dryRun` simulation when the tool supports it, and the file diff for `WritePlcSclSourceFile`. For other tools it shows the plan and the diff is shown after applying.
-- After the change, the diff appears in the chat. The **Undo last change** button restores the previous state; it requires write mode. The last 20 checkpoints are kept.
+- After the change, the full diff is not shown by default: the activity is summarised in the chat. If needed, enable **Más > Show technical details**. The **Undo last change** button restores the previous state; it requires write mode. The last 20 checkpoints are kept.
 - Rollback restores blocks, types, tables and tags, and removes new objects created by the agent. Limitations: it does not support projects with **software units**; it does not restore TIA external sources (those tools are not exposed); newly created empty folders may remain. The `.zap` can be used for a full manual recovery.
 - Automatic rollback is skipped if the complete checkpoint could not be created; the agent reports it and does not apply the change.
 
@@ -316,6 +316,20 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - It needs a microphone and a Windows speech language pack. If either is missing, TIAgent AI shows a notice; check **Settings > Time & language > Speech**.
 - Technical names may be recognised imperfectly. The text stays in the input box for correction before sending.
 - Audio is processed locally by Windows and is not sent to the model provider. Only the text you send reaches the gateway and the model.
+
+### 4.16. Assistant activity and technical details
+
+- Each tool appears as a readable activity line. While it runs you will see, for example, “Reading block FB_Control_Zona…”; when it finishes, the same line becomes “✓ Block FB_Control_Zona read.”
+- The chat does not show JSON arguments, raw results, internal tool names or data dumps. The top status indicates the current action.
+- Applied changes are summarised in the activity; the full diff is not shown by default.
+- **Más > Show technical details** enables technical lines, JSON and diffs for the following messages in the session. It is off by default; the toggle does not modify the project.
+- The permanent audit trail remains available under **Registro**.
+- The agent is instructed to explain in one or two sentences what it is about to check or change, summarise the result afterwards and not reproduce raw tool output.
+- The activity shown in the chat is a user summary; the agent still receives the complete technical results to reason and correct errors.
+
+<p align="center"><img src="screenshots/tia-activity.png" alt="Readable assistant activity" width="560"></p>
+
+<p align="center"><em>Clean activity example: technical JSON is not shown in the chat.</em></p>
 
 ## 5. Configuration and paths
 

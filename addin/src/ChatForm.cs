@@ -29,6 +29,13 @@ namespace TIAgentAI
         private bool _settingUi;
         private bool _assistantStarted;
         private bool _lastWasNewline;
+        private bool _showToolDetails;
+        private bool _assistantNeedsGap;
+        private int _lastToolLineStart = -1;
+        private int _lastToolLineLength;
+        private string _lastToolCallId = "";
+        private string _lastToolCallName = "";
+        private string _lastToolCallArgs = "";
         private readonly StringBuilder _pendingAssistantText = new StringBuilder();
         private readonly StringBuilder _assistantSegmentMarkdown = new StringBuilder();
         private MarkdownRenderer _markdownRenderer;
@@ -1428,15 +1435,18 @@ namespace TIAgentAI
             }
             else if (type == "tool_call")
             {
+                string id = JsonUtil.Str(ev, "id", "");
+                string name = JsonUtil.Str(ev, "name", "herramienta");
                 string argsJson = "";
                 try { if (ev.ContainsKey("args")) argsJson = JsonUtil.ToJson(ev["args"]); } catch { }
-                AppendToolCall(JsonUtil.Str(ev, "name", "herramienta"), argsJson);
-                SetStatus("Ejecutando " + JsonUtil.Str(ev, "name", "herramienta") + "…");
+                AppendToolCall(id, name, argsJson);
+                SetStatus(ToolActivity.Call(name, argsJson, UiText.IsEnglish));
             }
             else if (type == "tool_result")
             {
+                string id = JsonUtil.Str(ev, "id", "");
                 bool ok = JsonUtil.Bool(ev, "ok", false);
-                AppendToolResult(JsonUtil.Str(ev, "name", "herramienta"), JsonUtil.Str(ev, "summary", ""), ok);
+                AppendToolResult(id, JsonUtil.Str(ev, "name", "herramienta"), JsonUtil.Str(ev, "summary", ""), ok);
                 SetStatus("Listo.");
             }
             else if (type == "approval_request")
@@ -1471,7 +1481,7 @@ namespace TIAgentAI
                 string title = "Cambio aplicado";
                 if (checkpointId.Length > 0) title += " · checkpoint " + checkpointId;
                 if (tool.Length > 0) title += " · " + tool;
-                AppendReport(title, text, true);
+                if (_showToolDetails) AppendReport(title, text, true);
                 SetStatus("Listo. Puedes deshacer el último cambio.");
             }
             else if (type == "error")
@@ -1795,6 +1805,11 @@ namespace TIAgentAI
         {
             HideWelcome();
             if (string.IsNullOrEmpty(delta)) return;
+            if (_assistantNeedsGap)
+            {
+                _assistantNeedsGap = false;
+                if (_assistantStarted) EnsureBlankLine();
+            }
             if (!_assistantStarted)
             {
                 FinishAssistantSegment();
@@ -1808,28 +1823,101 @@ namespace TIAgentAI
             if (_textFlushTimer != null && !_textFlushTimer.Enabled) _textFlushTimer.Start();
         }
 
-        private void AppendToolCall(string name, string argsJson)
+        private void AppendToolCall(string id, string name, string argsJson)
         {
+            if (_closing) return;
             HideWelcome();
             FinishAssistantSegment();
+            _assistantNeedsGap = false;
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
-            string a = argsJson ?? "";
-            if (a.Length > 700) a = a.Substring(0, 700) + "…";
-            AppendRich("▸ " + name + (a.Length > 0 ? " " + a : "") + "\n", _muted, _monoFont);
+            int start = _transcript.TextLength;
+            _lastToolLineStart = -1;
+            _lastToolLineLength = 0;
+            _lastToolCallId = id ?? "";
+            _lastToolCallName = name ?? "";
+            _lastToolCallArgs = argsJson ?? "";
+            if (_showToolDetails)
+            {
+                string a = argsJson ?? "";
+                if (a.Length > 700) a = a.Substring(0, 700) + "…";
+                AppendRich("▸ " + name + (a.Length > 0 ? " " + a : "") + "\n", _muted, _monoFont);
+                _lastToolCallId = "";
+                _lastToolCallName = "";
+                _lastToolCallArgs = "";
+            }
+            else
+            {
+                AppendRich("▸ " + ToolActivity.Call(name, argsJson, UiText.IsEnglish) + "\n", _muted, _smallFont);
+                _lastToolLineStart = start;
+                _lastToolLineLength = _transcript.TextLength - start;
+            }
             if (follow) ScrollTranscriptToEnd();
         }
 
-        private void AppendToolResult(string name, string summary, bool ok)
+        private void AppendToolResult(string id, string name, string summary, bool ok)
         {
+            if (_closing) return;
             HideWelcome();
             FinishAssistantSegment();
             bool follow = IsTranscriptAtBottom();
-            EnsureBlankLine();
-            string s = summary ?? "";
-            if (s.Length > 700) s = s.Substring(0, 700) + "…";
-            AppendRich((ok ? "✓ " : "✗ ") + name + (s.Length > 0 ? ": " + s : "") + "\n", ok ? _okColor : _errColor, _monoFont);
+            bool detail = _showToolDetails;
+            string args = _lastToolCallArgs ?? "";
+            string line;
+            if (detail)
+            {
+                string s = summary ?? "";
+                if (s.Length > 700) s = s.Substring(0, 700) + "…";
+                EnsureBlankLine();
+                AppendRich((ok ? "✓ " : "✗ ") + name + (s.Length > 0 ? ": " + s : "") + "\n", ok ? _okColor : _errColor, _monoFont);
+            }
+            else
+            {
+                line = (ok ? "✓ " : "✗ ") + (ok
+                    ? ToolActivity.Done(name, args, UiText.IsEnglish)
+                    : ToolActivity.Failed(name, args, UiText.IsEnglish)) + "\n";
+                bool sameTool = _lastToolLineStart >= 0 && _lastToolLineLength > 0 &&
+                    (id.Length == 0 || _lastToolCallId.Length == 0 || id == _lastToolCallId) &&
+                    string.Equals(name, _lastToolCallName, StringComparison.Ordinal);
+                if (sameTool && TryReplaceTail(_lastToolLineStart, _lastToolLineLength, line, ok ? _okColor : _errColor, _smallFont)) { }
+                else
+                {
+                    EnsureBlankLine();
+                    AppendRich(line, ok ? _okColor : _errColor, _smallFont);
+                }
+            }
+            _lastToolLineStart = -1;
+            _lastToolLineLength = 0;
+            _lastToolCallId = "";
+            _lastToolCallName = "";
+            _lastToolCallArgs = "";
+            _assistantNeedsGap = true;
             if (follow) ScrollTranscriptToEnd();
+        }
+
+        private bool TryReplaceTail(int start, int length, string text, Color color, Font font)
+        {
+            if (_transcript == null || _transcript.IsDisposed) return false;
+            if (start < 0 || length <= 0 || start + length > _transcript.TextLength) return false;
+            if (start + length != _transcript.TextLength) return false;
+            bool readOnly = _transcript.ReadOnly;
+            try
+            {
+                _transcript.ReadOnly = false;
+                _transcript.Select(start, length);
+                _transcript.SelectedText = "";
+                _transcript.ReadOnly = readOnly;
+                AppendRich(text, color, font);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                try { if (!_transcript.IsDisposed) _transcript.ReadOnly = readOnly; } catch { }
+            }
         }
 
         private void AppendError(string message)
@@ -1974,7 +2062,7 @@ namespace TIAgentAI
             _moreMenu.BackColor = FluentPalette.Surface;
             _moreMenu.ForeColor = FluentPalette.Text;
             _moreMenu.ShowImageMargin = false;
-            _moreMenu.ShowCheckMargin = false;
+            _moreMenu.ShowCheckMargin = true;
             _moreMenu.Renderer = new ToolStripProfessionalRenderer(new FluentMenuColorTable());
 
             ToolStripMenuItem export = new ToolStripMenuItem("Exportar conversación…  (Ctrl+E)");
@@ -2006,6 +2094,16 @@ namespace TIAgentAI
             ToolStripMenuItem shortcuts = new ToolStripMenuItem("Atajos de teclado…");
             shortcuts.Click += delegate { ShowShortcuts(); };
             _moreMenu.Items.Add(shortcuts);
+
+            ToolStripMenuItem details = new ToolStripMenuItem("Mostrar detalles técnicos");
+            details.CheckOnClick = true;
+            details.Checked = _showToolDetails;
+            details.Click += delegate
+            {
+                _showToolDetails = details.Checked;
+                SetStatus(_showToolDetails ? "Detalles técnicos activados." : "Detalles técnicos desactivados.");
+            };
+            _moreMenu.Items.Add(details);
 
             _moreMenu.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem language = new ToolStripMenuItem("Cambiar interfaz a inglés");
@@ -2406,6 +2504,12 @@ namespace TIAgentAI
                 _assistantSegmentMarkdown.Length = 0;
                 _assistantSegmentStart = -1;
                 _assistantSegmentLength = 0;
+                _lastToolLineStart = -1;
+                _lastToolLineLength = 0;
+                _lastToolCallId = "";
+                _lastToolCallName = "";
+                _lastToolCallArgs = "";
+                _assistantNeedsGap = false;
                 AppendWelcome();
                 SetStatus("Listo. Chat nuevo.");
             }

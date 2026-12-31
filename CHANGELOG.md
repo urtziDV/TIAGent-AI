@@ -1,5 +1,21 @@
 # Changelog / Cambios
 
+## 0.17.0 — 2026-12-31
+
+### Español
+
+- **Chat limpio**: las llamadas a herramientas dejan de llenar la conversación de JSON; se muestra una línea de actividad legible que se actualiza al completar el paso.
+- Los resultados crudos, argumentos, IDs y diffs automáticos se ocultan por defecto. El conmutador **Más > Mostrar detalles técnicos** los recupera para los mensajes siguientes de la sesión.
+- El agente recibe instrucciones para explicar en lenguaje natural qué va a hacer y qué ha hecho, sin reproducir volcados de herramientas y con actualizaciones breves.
+- README, manuales, capturas y GIF actualizados; V19/V21 y pruebas unitarias verificadas.
+
+### English
+
+- **Clean chat**: tool calls no longer fill the conversation with JSON; a readable activity line is shown and updated when the step completes.
+- Raw results, arguments, IDs and automatic diffs are hidden by default. The **Más > Show technical details** toggle restores them for the following messages in the session.
+- The agent is instructed to explain in natural language what it is about to do and what it did, without reproducing tool dumps and with brief updates.
+- README, manuals, screenshots and GIF updated; V19/V21 and unit tests verified.
+
 ## 0.16.0 — 2026-12-31
 
 ### Español

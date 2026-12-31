@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.16.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.17.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.16.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.17.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -194,7 +194,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Antes de cada escritura aprobada, el gateway crea un checkpoint en `%LOCALAPPDATA%\TIAgentAI\checkpoints\<id>`.
 - Guarda los bloques en XML, los tipos y las tablas de etiquetas; en TIA V20+ añade el texto legible `.s7dcl`. Si el proyecto está guardado, crea además un archivo `.zap` completo.
 - La pestaña **Vista previa** del diálogo de aprobación muestra una simulación `dryRun` cuando la herramienta lo soporta y el diff del archivo para `WritePlcSclSourceFile`. En otras herramientas se muestra el plan y el diff se enseña después de aplicar.
-- Tras aplicar el cambio, el diff aparece en el chat. El botón **Deshacer último cambio** restaura el estado anterior; requiere el modo escritura. Se conservan los últimos 20 checkpoints.
+- Tras aplicar el cambio, el diff completo no aparece por defecto: la actividad queda resumida en el chat. Si lo necesitas, activa **Más > Mostrar detalles técnicos**. El botón **Deshacer último cambio** restaura el estado anterior; requiere el modo escritura. Se conservan los últimos 20 checkpoints.
 - El rollback restaura bloques, tipos, tablas y etiquetas, y elimina los objetos nuevos creados por el agente. Limitaciones: no soporta proyectos con **software units**; no restaura fuentes externas de TIA (sus herramientas no se exponen); pueden quedar carpetas vacías nuevas. El `.zap` sirve para recuperación manual completa.
 - El rollback automático no se ejecuta si no se pudo crear el checkpoint completo; en ese caso el agente informa y no aplica el cambio.
 
@@ -317,6 +317,20 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Los nombres técnicos pueden reconocerse de forma imperfecta. El texto queda en el cuadro para corregirlo antes de enviarlo.
 - El audio se procesa localmente por Windows; no se envía al proveedor del modelo. Solo el texto que envías llega al gateway y al modelo.
 
+### 4.16. Actividad del asistente y detalles técnicos
+
+- Cada herramienta se muestra como una línea de actividad legible. Mientras se ejecuta verás, por ejemplo, «Leyendo el bloque FB_Control_Zona…»; al terminar se actualiza a «✓ Bloque FB_Control_Zona leído.» en la misma línea.
+- El chat no muestra argumentos JSON, resultados crudos, nombres internos de herramientas ni volcados de datos. El estado superior indica la acción en curso.
+- Los cambios aplicados se resumen en la actividad; el diff completo no se muestra por defecto.
+- **Más > Mostrar detalles técnicos** activa las líneas técnicas, el JSON y los diffs de los mensajes siguientes de la sesión. Está desactivado por defecto; el conmutador no modifica el proyecto.
+- El registro permanente de auditoría sigue disponible en **Registro**.
+- El agente recibe instrucciones para explicar en una o dos frases qué va a comprobar o cambiar, resumir después el resultado y no reproducir salidas crudas de las herramientas.
+- La actividad mostrada en el chat es un resumen para el usuario; el agente sigue recibiendo los resultados técnicos completos para razonar y corregir.
+
+<p align="center"><img src="screenshots/tia-activity.png" alt="Actividad legible del asistente" width="560"></p>
+
+<p align="center"><em>Ejemplo de actividad limpia: el JSON técnico no se muestra en el chat.</em></p>
+
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -429,7 +443,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.16.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.17.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

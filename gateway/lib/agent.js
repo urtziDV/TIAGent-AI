@@ -203,6 +203,7 @@ function buildSystemPrompt(session, tia) {
   lines.push('8. No hables de límites inexistentes ni de herramientas que no tienes; si una capacidad no está en tu lista, dilo con naturalidad.');
   lines.push('9. Cada escritura aprobada crea un checkpoint de seguridad antes de ejecutarse y el usuario puede deshacer el último cambio desde el botón "Deshacer último cambio". No tienes una herramienta para deshacer; si te lo pide, indícale ese botón. El rollback puede dejar carpetas vacías creadas por el agente.');
   lines.push('10. Si el usuario ha indexado la documentación del proyecto (Documentar o Más > Indexar contexto), usa SearchProjectContext para localizar bloques, tags o procedimientos antes de abrir código. Es solo lectura y local.');
+  lines.push('11. En la conversación, la ventana ya muestra la actividad de las herramientas con un resumen legible. No reproduzcas argumentos, JSON, salidas crudas, IDs internos ni trazas de herramientas. Explica en lenguaje natural, en una o dos frases antes de actuar, qué vas a comprobar o cambiar, y resume el resultado después. Evita monólogos largos; el mensaje final debe ser claro y autosuficiente, con los cambios, las comprobaciones y lo que quede pendiente.');
   lines.push('');
   lines.push('Estás integrado en la ventana de TIA Portal; el usuario ve tus mensajes y las peticiones de aprobación.');
   return lines.join('\n');

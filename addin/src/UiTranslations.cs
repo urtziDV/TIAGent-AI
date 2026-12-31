@@ -282,6 +282,9 @@ namespace TIAgentAI
             d["El dictado se detuvo por un problema con el micrófono. Comprueba que esté conectado y disponible."] = "Dictation stopped because of a microphone problem. Check that it is connected and available.";
             d["Dictado no disponible."] = "Dictation unavailable.";
             d["Dictado no disponible: instala un paquete de voz de Windows (Configuración > Hora e idioma > Voz)."] = "Dictation unavailable: install a Windows speech language pack (Settings > Time & language > Speech).";
+            d["Mostrar detalles técnicos"] = "Show technical details";
+            d["Detalles técnicos activados."] = "Technical details enabled.";
+            d["Detalles técnicos desactivados."] = "Technical details disabled.";
             return d;
         }
 
