@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.14.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.14.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -27,7 +27,7 @@ Por defecto el agente está en **solo lectura**. Para que escriba hay que marcar
 - **TIA Portal V19, V20 o V21** abierto con un **proyecto** y en la vista de proyecto.
 - Windows 10/11.
 - **Node.js 18+** (probado con 25.8.1). El gateway no necesita `npm install`.
-- **TIA Portal Openness MCP** con el runtime de la versión que vayas a usar (`TiaMcpServer.exe`), por ejemplo [urtziDV/TIA_Portal_Openness_MCP](https://github.com/urtziDV/TIA_Portal_Openness_MCP). No se incluye en este repositorio.
+- **TIA Portal Openness MCP** con el runtime de la versión que vayas a usar (`TiaMcpServer.exe`), por ejemplo [urtziDV/TIA_Portal_Openness_MCP](https://github.com/urtziDV/TIA_Portal_Openness_MCP/releases/latest). No se incluye en este repositorio.
 - Una clave API del proveedor que vayas a usar (DeepSeek, Anthropic, OpenAI o Google) o su variable de entorno, o un servidor local Ollama/LM Studio con un modelo cargado.
 - Para usar el instalador `.exe`: Node.js 18+ y el runtime de TIA Portal Openness MCP de tu versión ya instalados; el asistente los detecta pero no los incluye. El paquete V20 tampoco está incluido (requiere su SDK).
 - Solo si vas a compilar el Add-In: TIA Portal de esa versión con su SDK de Add-In:
@@ -49,11 +49,11 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.14.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.14.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
-3. Detecta Node.js 18+ y la carpeta del TIA Portal Openness MCP. Si no la encuentra, permite indicarla o continuar sin configurarla.
+3. Detecta Node.js 18+ y la carpeta del TIA Portal Openness MCP. Si no la encuentra, avisa en la página del MCP y ofrece abrir la [última release del repositorio](https://github.com/urtziDV/TIA_Portal_Openness_MCP/releases/latest); también permite indicarla o continuar sin configurarla.
 4. Actualiza `config.json` conservando claves y proveedores, y crea la entrada de desinstalación.
 
 <p align="center"><img src="screenshots/tia-installer.png" alt="Asistente de instalación" width="560"></p>
@@ -403,7 +403,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.14.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.14.1** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

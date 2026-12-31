@@ -6,7 +6,7 @@ namespace TIAgentAI
     internal static class TiaBuildInfo
     {
         /// <summary>Versión del producto TIAgent AI (se actualiza en cada release).</summary>
-        public const string ProductVersion = "0.14.0";
+        public const string ProductVersion = "0.14.1";
 
 #if TIA_V19
         public static readonly string MajorVersion = "19";

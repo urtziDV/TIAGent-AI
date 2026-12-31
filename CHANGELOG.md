@@ -1,5 +1,19 @@
 # Changelog / Cambios
 
+## 0.14.1 — 2026-12-31
+
+### Español
+
+- **Instalador**: si no detecta TIA Portal Openness MCP, avisa al llegar a la página del MCP y ofrece abrir la última release del repositorio. La página incluye un enlace directo a release y el LEEME deja la URL.
+- El enlace abre `https://github.com/urtziDV/TIA_Portal_Openness_MCP/releases/latest`; si el navegador no se puede abrir, muestra la URL.
+- No cambia la instalación cuando el MCP ya está detectado; en modo silencioso no se muestra el aviso.
+
+### English
+
+- **Installer**: when TIA Portal Openness MCP is not detected, it warns on the MCP page and offers to open the latest release of the repository. The page has a direct release link and the readme file keeps the URL.
+- The link opens `https://github.com/urtziDV/TIA_Portal_Openness_MCP/releases/latest`; if the browser cannot be opened, it shows the URL.
+- When the MCP is detected the install is unchanged; silent mode does not show the warning.
+
 ## 0.14.0 — 2026-12-31
 
 ### Español

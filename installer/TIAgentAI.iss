@@ -3,7 +3,7 @@
 
 #define AppName "TIAgent AI"
 #ifndef AppVersion
-  #define AppVersion "0.14.0"
+  #define AppVersion "0.14.1"
 #endif
 #define AppPublisher "Urtzi Del Val"
 #define AppURL "https://github.com/urtziDV/TIAGent-AI"
@@ -83,11 +83,14 @@ Type: filesandordirs; Name: "{app}\docs"
 [Code]
 const
   DetectKey = 'Software\TIAgentAI\InstallerDetect';
+  McpReleasesURL = 'https://github.com/urtziDV/TIA_Portal_Openness_MCP/releases/latest';
 
 var
   TiaVersions, NodePath, NodeVersion, NodeOk, TiaRunning, McpRoot: String;
   Has19, Has21, Has20: Boolean;
   McpPage: TInputDirWizardPage;
+  McpReleasesLink: TNewLinkLabel;
+  McpWarned: Boolean;
   PreflightFile: String;
   PowerShellExe: String;
 
@@ -150,7 +153,23 @@ begin
   if McpRoot <> '' then
     Result := 'Detectada automáticamente: puedes cambiarla.'
   else
-    Result := 'No se detectó. Descárgalo en https://github.com/urtziDV/TIA_Portal_Openness_MCP';
+    Result := 'No se detectó. Abre la última release del MCP desde el enlace inferior o indica una carpeta válida.';
+end;
+
+procedure OpenMcpReleases();
+var
+  ErrorCode: Integer;
+begin
+  if not ShellExecAsOriginalUser('open', McpReleasesURL, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+  begin
+    Log('No se pudo abrir el navegador para la release del MCP.');
+    MsgBox('No se pudo abrir el navegador. Visita la página de releases del MCP: ' + McpReleasesURL, mbError, MB_OK);
+  end;
+end;
+
+procedure McpReleasesLinkClick(Sender: TObject; const Link: String; LinkType: TSysLinkType);
+begin
+  OpenMcpReleases();
 end;
 
 function IsValidMcpRoot(const Folder: String): Boolean;
@@ -234,6 +253,35 @@ begin
     False, 'Nueva carpeta');
   McpPage.Add('Carpeta raíz del TIA Portal Openness MCP:');
   McpPage.Values[0] := McpRoot;
+
+  McpReleasesLink := TNewLinkLabel.Create(McpPage);
+  McpReleasesLink.Parent := McpPage.Surface;
+  McpReleasesLink.AutoSize := False;
+  McpReleasesLink.Left := 0;
+  McpReleasesLink.Top := McpPage.SurfaceHeight - ScaleY(32);
+  McpReleasesLink.Width := McpPage.SurfaceWidth;
+  if McpRoot = '' then
+    McpReleasesLink.Caption := 'No se detectó el MCP. Abre la <a href="' + McpReleasesURL + '">última release de TIA Portal Openness MCP</a> o indica una carpeta válida.'
+  else
+    McpReleasesLink.Caption := 'TIA Portal Openness MCP: <a href="' + McpReleasesURL + '">última release</a>.';
+  McpReleasesLink.UseVisualStyle := True;
+  McpReleasesLink.OnLinkClick := @McpReleasesLinkClick;
+  McpReleasesLink.AdjustHeight;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = McpPage.ID) and (not McpWarned) then
+  begin
+    McpWarned := True;
+    if McpRoot = '' then
+    begin
+      if MsgBox('No se detectó TIA Portal Openness MCP en este equipo.' + #13#10#13#10 +
+                'Puedes indicar la carpeta en el siguiente paso, o abrir ahora la página de releases del MCP para descargar la versión más reciente.' + #13#10#13#10 +
+                '¿Quieres abrir la página de releases ahora?', mbConfirmation, MB_YESNO) = IDYES then
+        OpenMcpReleases();
+    end;
+  end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -243,7 +291,7 @@ begin
   begin
     if Trim(McpPage.Values[0]) = '' then
     begin
-      if MsgBox('No has indicado la carpeta de TIA Portal Openness MCP. ¿Quieres continuar sin configurarlo? Podrás configurarlo más tarde.', mbConfirmation, MB_YESNO) = IDNO then
+      if MsgBox('No has indicado la carpeta de TIA Portal Openness MCP. ¿Quieres continuar sin configurarlo? Podrás configurarlo más tarde; la página incluye el enlace a la última release del MCP.', mbConfirmation, MB_YESNO) = IDNO then
       begin
         Result := False;
         Exit;

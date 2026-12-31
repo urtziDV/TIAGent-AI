@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.14.0-blue" alt="Versión 0.14.0">
+  <img src="https://img.shields.io/badge/version-0.14.1-blue" alt="Versión 0.14.1">
   <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V21-orange" alt="TIA Portal V19 y V21">
   <img src="https://img.shields.io/badge/licencia-MIT-green" alt="Licencia MIT">
   <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4" alt="C# .NET Framework 4.8">
@@ -21,7 +21,7 @@
 > **V20 no está incluido.** El repositorio y el instalador solo distribuyen los paquetes del Add-In para **V19 y V21**. El objetivo V20 está preparado en el código y el manifiesto, pero **no hay un `.addin` V20 precompilado**; para usarlo hace falta TIA Portal V20 con su SDK de Add-In y el runtime MCP V20. Detalles en [Compatibilidad con versiones de TIA](#compatibilidad-con-versiones-de-tia).
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.14.0.exe"><strong>Instalador</strong></a> ·
+  <a href="installer/dist/TIAgentAI-Setup-0.14.1.exe"><strong>Instalador</strong></a> ·
   <a href="README_EN.md">English README</a> ·
   <a href="docs/MANUAL_USUARIO_ES.md">Manual de usuario (ES)</a> ·
   <a href="docs/USER_MANUAL_EN.md">User manual (EN)</a> ·
@@ -36,7 +36,7 @@
 
 El Add-In no accede directamente a Openness: delega en el gateway y en el servidor MCP. Así el modelo trabaja con una lista curada de herramientas y todo el tráfico local queda en `127.0.0.1`.
 
-> Versión de este repositorio: **0.14.0**<br>
+> Versión de este repositorio: **0.14.1**<br>
 > Probado con: **TIA Portal V21** (Windows 10/11) y un proyecto S7-1200 1214C.<br>
 > V19: paquete compilado y publicado con su SDK; ventana validada en host .NET Framework con el ensamblado V19.<br>
 > **V20 no incluido**: objetivo de compilación preparado; requiere TIA Portal V20 (SDK de Add-In) para generar y probar el paquete y el runtime MCP V20.<br>
@@ -45,14 +45,14 @@ El Add-In no accede directamente a Openness: delega en el gateway y en el servid
 ## Instalador Windows
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.14.0.exe"><strong>Descargar TIAgentAI-Setup-0.14.0.exe</strong></a>
+  <a href="installer/dist/TIAgentAI-Setup-0.14.1.exe"><strong>Descargar TIAgentAI-Setup-0.14.1.exe</strong></a>
 </p>
 
 El instalador es un asistente de Windows para instalar el Add-In y el gateway sin escribir comandos ni copiar archivos:
 
 - Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 - Instala los paquetes del Add-In de V19/V21 presentes y copia el gateway.
-- Detecta Node.js 18+ y la carpeta de TIA Portal Openness MCP desde la configuración existente, `TIAGENT_AI_TIA_MCP_ROOT` o rutas habituales. Si no la encuentra, permite indicarla o continuar sin configurarla.
+- Detecta Node.js 18+ y la carpeta de TIA Portal Openness MCP desde la configuración existente, `TIAGENT_AI_TIA_MCP_ROOT` o rutas habituales. Si no la encuentra, lo avisa en la página del MCP y ofrece abrir la última release del repositorio (https://github.com/urtziDV/TIA_Portal_Openness_MCP/releases/latest); también permite indicar la carpeta o continuar sin configurarla.
 - Actualiza `%APPDATA%\TIAgentAI\config.json` conservando claves y proveedores, y crea la entrada de desinstalación.
 - **No incluye** Node.js ni el runtime MCP: son dependencias externas que el asistente detecta. Tampoco incluye el paquete V20; solo instala V19/V21.
 - El `.exe` no está firmado. Windows SmartScreen puede pedir confirmación («Más información» → «Ejecutar de todas formas»).
@@ -264,7 +264,7 @@ node scripts\install-config.js "C:\ruta\a\TIA_Portal_Openness_MCP"
 
 ## Estado y pruebas
 
-- **Instalador .exe**: probado en modo silencioso en el equipo de desarrollo; detectó V19/V21, Node.js 25.8.1 y el MCP configurado, actualizó Add-In/gateway a 0.14.0 y conservó la clave DeepSeek. También se validó el asistente en su página MCP.
+- **Instalador .exe**: probado en modo silencioso en el equipo de desarrollo; detectó V19/V21, Node.js 25.8.1 y el MCP configurado, actualizó Add-In/gateway a 0.14.1 y conservó la clave DeepSeek. También se validó el asistente en su página MCP.
 - **Gateway V21 real**: arrancado con el motor MCP V21; `connected: true`, proyecto abierto y proveedores DeepSeek/Claude/OpenAI/Gemini. La selección de versión y los puertos se probaron con configuración real.
 - **Ventana V21**: validada con el gateway real y TIA V21; logo correcto, OpenAI presente, streaming simulado de 80 fragmentos con auto-scroll y búfer vacío.
 - **Ventana V19**: el ensamblado compilado con el SDK V19 se cargó en un host .NET Framework 4.8; validados el puerto 47831, los proveedores y el streaming simulado.
@@ -302,7 +302,7 @@ TIAGent-AI/
 │  ├─ preflight.ps1                    Detección de TIA, Node y MCP
 │  ├─ build-installer.ps1              Compila el instalador
 │  ├─ INFO_AFTER.txt                   Texto de finalización
-│  └─ dist/TIAgentAI-Setup-0.14.0.exe   Instalador
+│  └─ dist/TIAgentAI-Setup-0.14.1.exe   Instalador
 ├─ test/                                Lanzador de integración y configuración mock
 ├─ docs/                                  Manuales ES/EN, capturas y GIFs
 ├─ install.ps1
@@ -343,7 +343,7 @@ node server.js
 - El servidor **TIA Portal Openness MCP** es una dependencia separada; no se redistribuye.
 - **V20**: el paquete precompilado no está en el repositorio y el instalador `.exe` no lo incluye; hay que generarlo donde esté el SDK de V20. El soporte de su API de menú con iconos está preparado, pero no se ha probado en TIA V20.
 - **V19**: la API de menú no permite iconos; la entrada del menú es texto. La ventana y el ensamblado se validaron, pero el menú completo no se abrió dentro de TIA V19 en el entorno de desarrollo.
-- **Rollback 0.14.0**: no está soportado en proyectos con software units; no incluye el contenido de fuentes externas de TIA (esas herramientas no se exponen); las carpetas vacías nuevas pueden quedar en el árbol. El `.zap` completo permite recuperación manual.
+- **Rollback 0.14.1**: no está soportado en proyectos con software units; no incluye el contenido de fuentes externas de TIA (esas herramientas no se exponen); las carpetas vacías nuevas pueden quedar en el árbol. El `.zap` completo permite recuperación manual.
 - Para OpenAI, los modelos de razonamiento que exigen `max_completion_tokens` (en lugar de `max_tokens`) no están soportados por la configuración por defecto; los modelos iniciales GPT-4.1/4o sí. Puedes editar los modelos o adaptar el gateway.
 - Las herramientas disponibles y el comportamiento de «solo lectura» dependen de la política del gateway; no están pensadas para PLC en producción ni para descargas online.
 
