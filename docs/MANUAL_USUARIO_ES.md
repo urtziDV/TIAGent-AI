@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.18.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.18.1** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.18.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.18.1.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.

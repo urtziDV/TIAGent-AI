@@ -1,5 +1,19 @@
 # Changelog / Cambios
 
+## 0.18.1 — 2026-12-31
+
+### Español
+
+- **README, manuales y capturas actualizados**: nuevas capturas de Ajustes (DeepSeek y proveedor local), Aprobación, Plantillas y Git; las de chat, Markdown, actividad, modos y el GIF ya se actualizaron en 0.18.0.
+- Nota de versión en el README y enlaces e instalador actualizados a 0.18.1. **Sin cambios funcionales** respecto a 0.18.0.
+- Pruebas unitarias 18/18; paquetes V19/V21 e instalador 0.18.1 compilados. El instalador no se ha instalado porque TIA Portal está abierto; PLCSIM V21 y la escritura HMI reversible siguen bloqueados.
+
+### English
+
+- **README, manuals and screenshots refreshed**: new captures for Settings (DeepSeek and local provider), Approval, Templates and Git; chat, Markdown, activity, access modes and the demo GIF were already refreshed in 0.18.0.
+- Version note in the README and links/installer updated to 0.18.1. **No functional changes** since 0.18.0.
+- Unit tests 18/18; V19/V21 packages and 0.18.1 installer built. The installer has not been installed because TIA Portal is open; PLCSIM V21 and reversible HMI writing remain blocked.
+
 ## 0.18.0 — 2026-12-31
 
 ### Español
