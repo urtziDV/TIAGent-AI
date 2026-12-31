@@ -15,7 +15,7 @@ const { generateDocumentation } = require('./lib/documentation');
 const { metadata: templateMetadata, buildTemplatePlan, listSoftware } = require('./lib/templates');
 const { gitInfo, exportToGit } = require('./lib/gitExport');
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);

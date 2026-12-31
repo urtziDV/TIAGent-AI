@@ -229,6 +229,124 @@ async function collectPlc(client, softwarePath, tiaVersion, getNow) {
   };
 }
 
+async function collectHmi(client, softwarePath) {
+  const warnings = [];
+  let programType = '';
+  let screenNames = [];
+  let tagTables = [];
+  let connections = [];
+  let tags = [];
+  let screens = [];
+  let alarms = [];
+  try {
+    const info = await callJson(client, 'GetHmiProgramInfo', { softwarePath: softwarePath }, 120000);
+    programType = String(info.programType || '');
+    if (Array.isArray(info.screens)) screenNames = info.screens.map(String);
+  } catch (e) {
+    warnings.push('No se pudo leer la información del programa HMI: ' + (e.message || e));
+  }
+  try {
+    const s = await callJson(client, 'GetHmiScreens', { softwarePath: softwarePath }, 120000);
+    if (Array.isArray(s.items)) screenNames = s.items.map(String);
+  } catch (e) {
+    if (!screenNames.length) warnings.push('No se pudieron listar las pantallas HMI: ' + (e.message || e));
+  }
+  for (const screenName of screenNames) {
+    let detail = null;
+    try {
+      detail = await callJson(client, 'GetHmiScreenItemDetails', { softwarePath: softwarePath, screenName: screenName }, 120000);
+    } catch (e) {
+      warnings.push('No se pudieron leer los elementos de la pantalla "' + screenName + '": ' + (e.message || e));
+    }
+    const items = detail && Array.isArray(detail.items) ? detail.items : [];
+    screens.push({
+      name: screenName,
+      width: detail && detail.screen ? detail.screen.width : '',
+      height: detail && detail.screen ? detail.screen.height : '',
+      items: items.map((it) => ({
+        name: String(it.name || ''),
+        type: String(it.type || ''),
+        left: it.attributes && it.attributes.Left !== undefined ? it.attributes.Left : '',
+        top: it.attributes && it.attributes.Top !== undefined ? it.attributes.Top : '',
+        width: it.attributes && it.attributes.Width !== undefined ? it.attributes.Width : '',
+        height: it.attributes && it.attributes.Height !== undefined ? it.attributes.Height : '',
+      })),
+    });
+  }
+  try {
+    const t = await callJson(client, 'GetHmiTagTables', { softwarePath: softwarePath }, 120000);
+    tagTables = (t.items || []).map(String);
+  } catch (e) {
+    warnings.push('No se pudieron listar las tablas de etiquetas HMI: ' + (e.message || e));
+  }
+  try {
+    const d = await callJson(client, 'GetHmiTagDetails', { softwarePath: softwarePath, tagTableName: '' }, 180000);
+    const items = Array.isArray(d.items) ? d.items : [];
+    for (const item of items) {
+      const a = item.attributes || {};
+      tags.push({
+        name: String(a.Name || item.name || ''),
+        table: String(item.container || ''),
+        dataType: String(a.DataType || ''),
+        hmiDataType: String(a.HmiDataType || ''),
+        connection: String(a.Connection || ''),
+        address: String(a.Address || ''),
+        plcTag: String(a.PlcTag || ''),
+        plcName: String(a.PlcName || ''),
+        acquisitionCycle: String(a.AcquisitionCycle || ''),
+      });
+    }
+    if (d.failed && d.failed.length) warnings.push('Algunas etiquetas HMI no se pudieron leer: ' + d.failed.length + '.');
+  } catch (e) {
+    warnings.push('No se pudieron leer las etiquetas HMI: ' + (e.message || e));
+  }
+  try {
+    const c = await callJson(client, 'GetHmiConnections', { softwarePath: softwarePath }, 120000);
+    connections = (c.items || []).map((x) => (x && typeof x === 'object') ? String(x.name || x.Name || JSON.stringify(x)) : String(x));
+  } catch (e) {
+    warnings.push('No se pudieron leer las conexiones HMI: ' + (e.message || e));
+  }
+  if (programType.toLowerCase() !== 'unified') {
+    if (programType) warnings.push('Las alarmas discretas HMI solo se leen para programas WinCC Unified; este programa es ' + programType + '.');
+  } else {
+    try {
+      const r = await callText(client, 'GetUnifiedHmiDiscreteAlarms', { hmiSoftwarePath: softwarePath }, 180000);
+      if (!r.ok) warnings.push('La lectura de alarmas HMI devolvió avisos parciales; se muestran los campos disponibles.');
+      const a = parseLoose(r.text);
+      const ameta = a && a.meta ? a.meta : null;
+      if (ameta && ameta.success === false) warnings.push('La lectura de alarmas HMI devolvió avisos parciales; se muestran los campos disponibles.');
+      const list = ameta && Array.isArray(ameta.alarms) ? ameta.alarms : (a && Array.isArray(a.alarms) ? a.alarms : []);
+      alarms = list.map((x) => ({
+        name: String(x.Name || ''),
+        alarmClass: String(x.AlarmClass || ''),
+        triggerTag: String(x.RaisedStateTag || ''),
+        triggerBit: String(x.RaisedStateTagBitNumber !== undefined ? x.RaisedStateTagBitNumber : (x.TriggerBitAddress || '')),
+        triggerMode: String(x.TriggerMode || ''),
+        eventText: commentText(x.EventText),
+        priority: String(x.Priority || ''),
+        area: String(x.Area || ''),
+        id: String(x.Id || ''),
+      }));
+      if (ameta && ameta.alarmClasses) {
+        // Las clases se guardan como referencia para la configuración, sin inflar el documento.
+        if (!alarms.length) warnings.push('El HMI no tiene alarmas discretas.');
+      }
+    } catch (e) {
+      warnings.push('No se pudieron leer las alarmas HMI: ' + (e.message || e));
+    }
+  }
+  return {
+    softwarePath: softwarePath,
+    programType: programType || '',
+    screens: screens,
+    tagTables: tagTables,
+    tags: tags,
+    connections: connections,
+    alarms: alarms,
+    warnings: warnings,
+  };
+}
+
 async function collectDocumentation(client, opts) {
   const options = opts || {};
   const st = await callJson(client, 'GetState', {}, 30000);
@@ -244,9 +362,15 @@ async function collectDocumentation(client, opts) {
   while ((m = re.exec(tree))) software.push(m[1]);
   if (!software.length) throw new Error('No se encontró software PLC en el proyecto.');
   const uniqueSoftware = unique(software);
+  const hmiSoftware = [];
+  const hre = /HmiSoftware:\s*([^\s\[]+)/g;
+  let hm;
+  while ((hm = hre.exec(tree))) hmiSoftware.push(hm[1]);
   const now = options.now instanceof Date ? options.now : new Date();
   const plcs = [];
   for (const sp of uniqueSoftware) plcs.push(await collectPlc(client, sp, options.tiaVersion, now));
+  const hmis = [];
+  for (const hs of unique(hmiSoftware)) hmis.push(await collectHmi(client, hs));
   const summary = {
     plcs: plcs.length,
     blocks: plcs.reduce((n, p) => n + p.blocks.length, 0),
@@ -254,7 +378,12 @@ async function collectDocumentation(client, opts) {
     tags: plcs.reduce((n, p) => n + p.tags.length, 0),
     tagTables: plcs.reduce((n, p) => n + p.tagTables.length, 0),
     calls: plcs.reduce((n, p) => n + p.calls.length, 0),
-    warnings: plcs.reduce((n, p) => n + p.warnings.length, 0),
+    hmis: hmis.length,
+    hmiScreens: hmis.reduce((n, h) => n + h.screens.length, 0),
+    hmiTags: hmis.reduce((n, h) => n + h.tags.length, 0),
+    hmiAlarms: hmis.reduce((n, h) => n + h.alarms.length, 0),
+    hmiConnections: hmis.reduce((n, h) => n + h.connections.length, 0),
+    warnings: plcs.reduce((n, p) => n + p.warnings.length, 0) + hmis.reduce((n, h) => n + h.warnings.length, 0),
   };
   return {
     project: project,
@@ -262,8 +391,9 @@ async function collectDocumentation(client, opts) {
     generatedDisplay: now.toLocaleString('es-ES'),
     tiaVersion: options.tiaVersion ? String(options.tiaVersion) : '',
     plcs: plcs,
+    hmis: hmis,
     summary: summary,
-    warnings: plcs.reduce((a, p) => a.concat(p.warnings), []),
+    warnings: plcs.reduce((a, p) => a.concat(p.warnings), []).concat(hmis.reduce((a, h) => a.concat(h.warnings), [])),
   };
 }
 
@@ -284,6 +414,105 @@ function callRows(plc) {
   return (plc.calls || []).map((c) => [c.from, c.to, c.kind]);
 }
 
+function renderHmiMarkdown(hmis) {
+  const out = [];
+  out.push('## HMI');
+  out.push('');
+  if (!hmis || !hmis.length) {
+    out.push('El proyecto no contiene software HMI.');
+    out.push('');
+    return out;
+  }
+  for (const h of hmis) {
+    out.push('### ' + h.softwarePath);
+    out.push('');
+    out.push('Tipo de programa: ' + (h.programType || 'desconocido') + '. Pantallas: ' + h.screens.length + ' · Tags HMI: ' + h.tags.length + ' · Conexiones: ' + h.connections.length + ' · Alarmas discretas: ' + h.alarms.length + '.');
+    out.push('');
+    out.push('#### Pantallas');
+    out.push('');
+    if (h.screens.length) {
+      out.push('| Pantalla | Ancho | Alto | Elementos |');
+      out.push('|---|---:|---:|---:|');
+      for (const s of h.screens) out.push('| ' + [s.name, s.width, s.height, s.items.length].map(mdCell).join(' | ') + ' |');
+      out.push('');
+      for (const s of h.screens) {
+        if (!s.items.length) continue;
+        out.push('##### ' + s.name + ': elementos');
+        out.push('');
+        out.push('| Elemento | Tipo | X | Y | Ancho | Alto |');
+        out.push('|---|---|---:|---:|---:|---:|');
+        for (const it of s.items) out.push('| ' + [it.name, it.type, it.left, it.top, it.width, it.height].map(mdCell).join(' | ') + ' |');
+        out.push('');
+      }
+    } else out.push('_(sin pantallas)_');
+    out.push('');
+    out.push('#### Tags HMI');
+    out.push('');
+    out.push('Tablas: ' + (h.tagTables.length ? h.tagTables.join(', ') : '_(ninguna)_'));
+    out.push('');
+    if (h.tags.length) {
+      out.push('| Tabla | Tag | Tipo HMI | Tipo PLC | Conexión | Tag PLC | Dirección | Ciclo |');
+      out.push('|---|---|---|---|---|---|---|---|');
+      for (const x of h.tags) out.push('| ' + [x.table, x.name, x.hmiDataType, x.dataType, x.connection, x.plcTag, x.address, x.acquisitionCycle].map(mdCell).join(' | ') + ' |');
+    } else out.push('_(sin tags HMI)_');
+    out.push('');
+    out.push('#### Conexiones HMI');
+    out.push('');
+    if (h.connections.length) for (const c of h.connections) out.push('- ' + c);
+    else out.push('_(sin conexiones HMI)_');
+    out.push('');
+    out.push('#### Alarmas discretas HMI');
+    out.push('');
+    if (h.alarms.length) {
+      out.push('| Alarma | Clase | Tag disparo | Bit | Modo | Texto | Prioridad | Área |');
+      out.push('|---|---|---|---:|---|---|---:|---|');
+      for (const a of h.alarms) out.push('| ' + [a.name, a.alarmClass, a.triggerTag, a.triggerBit, a.triggerMode, a.eventText, a.priority, a.area].map(mdCell).join(' | ') + ' |');
+    } else out.push('_(sin alarmas discretas HMI legibles)_');
+    out.push('');
+    if (h.warnings.length) {
+      out.push('Avisos HMI:');
+      for (const w of h.warnings) out.push('- ' + w);
+      out.push('');
+    }
+  }
+  out.push('La lectura HMI es de solo lectura. La escritura HMI no está expuesta en esta versión porque no se puede restaurar de forma automática y completa desde el MCP.');
+  out.push('');
+  return out;
+}
+
+function renderHmiHtml(hmis) {
+  const s = [];
+  s.push('<h2>HMI</h2>');
+  if (!hmis || !hmis.length) {
+    s.push('<p><em>El proyecto no contiene software HMI.</em></p>');
+    return s.join('\n');
+  }
+  for (const h of hmis) {
+    s.push('<h3>' + escHtml(h.softwarePath) + '</h3>');
+    s.push('<p>Tipo de programa: ' + escHtml(h.programType || 'desconocido') + '. Pantallas: ' + h.screens.length + ' · Tags HMI: ' + h.tags.length + ' · Conexiones: ' + h.connections.length + ' · Alarmas discretas: ' + h.alarms.length + '.</p>');
+    s.push('<h4>Pantallas</h4>');
+    s.push(h.screens.length ? htmlTable(['Pantalla', 'Ancho', 'Alto', 'Elementos'], h.screens.map((x) => [x.name, x.width, x.height, x.items.length])) : '<p><em>Sin pantallas</em></p>');
+    for (const sc of h.screens) {
+      if (!sc.items.length) continue;
+      s.push('<h5>' + escHtml(sc.name) + ': elementos</h5>');
+      s.push(htmlTable(['Elemento', 'Tipo', 'X', 'Y', 'Ancho', 'Alto'], sc.items.map((it) => [it.name, it.type, it.left, it.top, it.width, it.height])));
+    }
+    s.push('<h4>Tags HMI</h4>');
+    s.push(h.tags.length ? htmlTable(['Tabla', 'Tag', 'Tipo HMI', 'Tipo PLC', 'Conexión', 'Tag PLC', 'Dirección', 'Ciclo'], h.tags.map((x) => [x.table, x.name, x.hmiDataType, x.dataType, x.connection, x.plcTag, x.address, x.acquisitionCycle])) : '<p><em>Sin tags HMI</em></p>');
+    s.push('<h4>Conexiones HMI</h4>');
+    s.push(h.connections.length ? htmlTable(['Conexión'], h.connections.map((c) => [c])) : '<p><em>Sin conexiones HMI</em></p>');
+    s.push('<h4>Alarmas discretas HMI</h4>');
+    s.push(h.alarms.length ? htmlTable(['Alarma', 'Clase', 'Tag disparo', 'Bit', 'Modo', 'Texto', 'Prioridad', 'Área'], h.alarms.map((a) => [a.name, a.alarmClass, a.triggerTag, a.triggerBit, a.triggerMode, a.eventText, a.priority, a.area])) : '<p><em>Sin alarmas discretas HMI legibles</em></p>');
+    if (h.warnings.length) {
+      s.push('<h4>Avisos HMI</h4><ul>');
+      for (const w of h.warnings) s.push('<li>' + escHtml(w) + '</li>');
+      s.push('</ul>');
+    }
+  }
+  s.push('<p>La lectura HMI es de solo lectura. La escritura HMI no está expuesta en esta versión porque no se puede restaurar de forma automática y completa desde el MCP.</p>');
+  return s.join('\n');
+}
+
 function renderMarkdown(data) {
   const out = [];
   out.push('# Documentación del proyecto ' + data.project);
@@ -297,6 +526,10 @@ function renderMarkdown(data) {
   out.push('| PLCs | Bloques | UDTs | Tablas de etiquetas | Etiquetas | Referencias textuales | Avisos |');
   out.push('|---|---:|---:|---:|---:|---:|---:|');
   out.push('| ' + data.summary.plcs + ' | ' + data.summary.blocks + ' | ' + data.summary.types + ' | ' + data.summary.tagTables + ' | ' + data.summary.tags + ' | ' + data.summary.calls + ' | ' + data.summary.warnings + ' |');
+  out.push('');
+  out.push('| HMI | Pantallas HMI | Tags HMI | Conexiones HMI | Alarmas HMI |');
+  out.push('|---|---:|---:|---:|---:|');
+  out.push('| ' + (data.summary.hmis || 0) + ' | ' + (data.summary.hmiScreens || 0) + ' | ' + (data.summary.hmiTags || 0) + ' | ' + (data.summary.hmiConnections || 0) + ' | ' + (data.summary.hmiAlarms || 0) + ' |');
   out.push('');
   for (const plc of data.plcs) {
     out.push('## PLC ' + plc.softwarePath);
@@ -383,10 +616,7 @@ function renderMarkdown(data) {
       out.push('');
     }
   }
-  out.push('## Alarmas HMI');
-  out.push('');
-  out.push('Este documento cubre el software PLC. Las alarmas y pantallas HMI se documentarán cuando se procese el software HMI del proyecto.');
-  out.push('');
+  out.push.apply(out, renderHmiMarkdown(data.hmis || []));
   return out.join('\n');
 }
 
@@ -409,6 +639,7 @@ function renderHtml(data) {
   h.push('<p>Generada por <strong>TIAgent AI</strong> el ' + escHtml(data.generatedDisplay) + '.</p>');
   h.push('<div class="note">Generada de forma determinista a partir de TIA Portal. Las referencias textuales son aproximadas; no sustituyen las referencias cruzadas de TIA Portal ni una revisión humana.</div>');
   h.push('<h2>Resumen</h2>' + htmlTable(['PLCs', 'Bloques', 'UDTs', 'Tablas de etiquetas', 'Etiquetas', 'Referencias textuales', 'Avisos'], [[data.summary.plcs, data.summary.blocks, data.summary.types, data.summary.tagTables, data.summary.tags, data.summary.calls, data.summary.warnings]]));
+  h.push(htmlTable(['HMI', 'Pantallas HMI', 'Tags HMI', 'Conexiones HMI', 'Alarmas HMI'], [[data.summary.hmis || 0, data.summary.hmiScreens || 0, data.summary.hmiTags || 0, data.summary.hmiConnections || 0, data.summary.hmiAlarms || 0]]));
   for (const plc of data.plcs) {
     h.push('<h2>PLC ' + escHtml(plc.softwarePath) + '</h2>');
     h.push('<h3>Bloques</h3>');
@@ -449,7 +680,7 @@ function renderHtml(data) {
       h.push('</ul>');
     }
   }
-  h.push('<h2>Alarmas HMI</h2><p>Este documento cubre el software PLC. Las alarmas y pantallas HMI se documentarán cuando se procese el software HMI del proyecto.</p>');
+  h.push(renderHmiHtml(data.hmis || []));
   h.push('</body></html>');
   return h.join('\n');
 }
@@ -469,6 +700,9 @@ function renderXlsx(data) {
       plc.warnings.length,
     ]);
   }
+  summary.push([]);
+  summary.push(['HMI', 'Pantallas', 'Tags HMI', 'Conexiones', 'Alarmas']);
+  for (const h of (data.hmis || [])) summary.push([h.softwarePath, h.screens.length, h.tags.length, h.connections.length, h.alarms.length]);
   const blocks = [['PLC', 'Bloque', 'Tipo', 'Lenguaje', 'Grupo', 'Consistente']];
   const tags = [['PLC', 'Tabla', 'Etiqueta', 'Tipo', 'Dirección', 'Comentario', 'Zona']];
   const inputs = [['PLC', 'Dirección', 'Etiqueta', 'Tipo', 'Comentario']];
@@ -478,6 +712,10 @@ function renderXlsx(data) {
   const calls = [['PLC', 'Desde', 'Hacia', 'Tipo']];
   const warnings = [['PLC', 'Aviso']];
   const code = [['PLC', 'Bloque', 'Tipo', 'Lenguaje', 'Ruta', 'Código exportado']];
+  const hmiScreens = [['HMI', 'Pantalla', 'Ancho', 'Alto', 'Elementos']];
+  const hmiTags = [['HMI', 'Tabla', 'Tag', 'Tipo HMI', 'Tipo PLC', 'Conexión', 'Tag PLC', 'Dirección', 'Ciclo']];
+  const hmiAlarms = [['HMI', 'Alarma', 'Clase', 'Tag disparo', 'Bit', 'Modo', 'Texto', 'Prioridad', 'Área']];
+  const hmiConnections = [['HMI', 'Conexión']];
   for (const plc of data.plcs) {
     for (const b of plc.blocks) blocks.push([plc.softwarePath, b.name, b.typeName, b.language, b.group, boolText(b.isConsistent)]);
     for (const t of plc.tags) {
@@ -493,6 +731,12 @@ function renderXlsx(data) {
     for (const w of plc.warnings) warnings.push([plc.softwarePath, w]);
     for (const b of plc.blocks) code.push([plc.softwarePath, b.name, b.typeName, b.language, b.path, b.source]);
   }
+  for (const h of (data.hmis || [])) {
+    for (const s of h.screens) hmiScreens.push([h.softwarePath, s.name, s.width, s.height, s.items.length]);
+    for (const x of h.tags) hmiTags.push([h.softwarePath, x.table, x.name, x.hmiDataType, x.dataType, x.connection, x.plcTag, x.address, x.acquisitionCycle]);
+    for (const a of h.alarms) hmiAlarms.push([h.softwarePath, a.name, a.alarmClass, a.triggerTag, a.triggerBit, a.triggerMode, a.eventText, a.priority, a.area]);
+    for (const c of h.connections) hmiConnections.push([h.softwarePath, c]);
+  }
   return buildXlsx([
     { name: 'Resumen', rows: summary },
     { name: 'Bloques', rows: blocks },
@@ -504,6 +748,10 @@ function renderXlsx(data) {
     { name: 'Llamadas', rows: calls },
     { name: 'Avisos', rows: warnings },
     { name: 'Código', rows: code },
+    { name: 'HMI Pantallas', rows: hmiScreens },
+    { name: 'HMI Tags', rows: hmiTags },
+    { name: 'HMI Alarmas', rows: hmiAlarms },
+    { name: 'HMI Conexiones', rows: hmiConnections },
   ]);
 }
 

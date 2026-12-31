@@ -5,7 +5,8 @@
 // - WRITE_TOOLS: solo en modo escritura; cada llamada pide aprobación (salvo "recordar").
 // - AUTO_WRITE_TOOLS: escritura "de servicio" (compilar/guardar) sin aprobación en modo escritura.
 // No se exponen: descarga/online, borrados, apertura/cierre/creación de proyectos, hardware,
-// HMI, herramientas de release/self-test ni las operaciones de bajo nivel no auditadas.
+// escritura HMI, herramientas de release/self-test ni las operaciones de bajo nivel no auditadas.
+// La lectura HMI (pantallas, tags, conexiones y alarmas) sí está disponible sin escritura.
 
 const READ_TOOLS = [
   'GetState',
@@ -29,6 +30,18 @@ const READ_TOOLS = [
   'ValidateAutomationContext',
   'ListPortalProcessProjects',
   'SearchHardwareCatalog',
+  'DescribeHmiSoftware',
+  'GetHmiProgramInfo',
+  'GetHmiScreens',
+  'DescribeHmiScreen',
+  'GetHmiScreenItemDetails',
+  'GetHmiTagTables',
+  'DescribeHmiTagTable',
+  'GetHmiTags',
+  'GetHmiTagDetails',
+  'DescribeHmiTag',
+  'GetHmiConnections',
+  'GetUnifiedHmiDiscreteAlarms',
 ];
 
 const AUTO_WRITE_TOOLS = [

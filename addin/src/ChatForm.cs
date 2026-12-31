@@ -1252,6 +1252,13 @@ namespace TIAgentAI
                     " · Etiquetas: " + JsonUtil.Int(summary, "tags", 0) +
                     " · Referencias textuales: " + JsonUtil.Int(summary, "calls", 0) +
                     " · Avisos: " + JsonUtil.Int(summary, "warnings", 0);
+                if (summary != null && JsonUtil.Int(summary, "hmis", 0) > 0)
+                {
+                    summaryText += " · HMI: " + JsonUtil.Int(summary, "hmis", 0) +
+                        " programa(s), " + JsonUtil.Int(summary, "hmiScreens", 0) + " pantalla(s), " +
+                        JsonUtil.Int(summary, "hmiTags", 0) + " tag(s), " +
+                        JsonUtil.Int(summary, "hmiAlarms", 0) + " alarma(s)";
+                }
                 string reportText = "Guardada en:\n" + dialog.FileName + "\n\n" + summaryText;
                 AppendReport("Documentación generada", reportText, true);
                 SetStatus("Documentación guardada.");

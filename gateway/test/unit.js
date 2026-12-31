@@ -94,7 +94,7 @@ test('documentación: zona de E/S y render Markdown/HTML', () => {
     project: 'Proyecto <Demo>',
     generatedAt: '2026-01-01T00:00:00.000Z',
     generatedDisplay: '01/01/2026 00:00:00',
-    summary: { plcs: 1, blocks: 1, types: 1, tagTables: 1, tags: 3, calls: 1, warnings: 0 },
+    summary: { plcs: 1, blocks: 1, types: 1, tagTables: 1, tags: 3, calls: 1, hmis: 1, hmiScreens: 1, hmiTags: 1, hmiConnections: 1, hmiAlarms: 1, warnings: 0 },
     plcs: [{
       softwarePath: 'PLC_1', warnings: [], tagTables: ['Tabla'],
       blocks: [{ name: 'FB_Test', typeName: 'FB', language: 'SCL', group: '', isConsistent: true, path: 'Program blocks/FB_Test', source: 'FUNCTION "X"' }],
@@ -105,15 +105,28 @@ test('documentación: zona de E/S y render Markdown/HTML', () => {
         { name: 'Memoria_1', table: 'Tabla', dataType: 'Bool', address: '%M0.0', comment: '', direction: 'Memoria' }
       ],
       calls: [{ from: 'FB_Test', to: 'UDT_Test', kind: 'tipo de datos' }]
+    }],
+    hmis: [{
+      softwarePath: 'HMI_RT_1', programType: 'Unified', warnings: [], tagTables: ['HMI_Tabla'],
+      screens: [{ name: 'HMI_Main', width: 800, height: 480, items: [{ name: 'StartBtn', type: 'HmiButton', left: 10, top: 20, width: 80, height: 30 }] }],
+      tags: [{ table: 'HMI_Tabla', name: 'HmiStart', hmiDataType: 'Bool', dataType: 'Bool', connection: 'Conn_1', plcTag: 'PLC_1.Start', address: '%M0.0', acquisitionCycle: 'T1s' }],
+      connections: ['Conn_1'],
+      alarms: [{ name: 'Alarm_1', alarmClass: 'Alarm', triggerTag: 'HmiStart', triggerBit: '0', triggerMode: 'OnRisingEdge', eventText: 'Demo alarm', priority: '0', area: 'Alarming' }]
     }]
   };
   const md = renderMarkdown(data);
   assert(md.includes('# Documentación del proyecto Proyecto <Demo>'));
   assert(md.includes('| Entrada_1 |'));
   assert(md.includes('| A | Bool |'));
+  assert(md.includes('HMI_RT_1'));
+  assert(md.includes('HMI_Main'));
+  assert(md.includes('HmiStart'));
+  assert(md.includes('Alarm_1'));
   const html = renderHtml(data);
   assert(html.includes('&lt;Demo&gt;'));
   assert(html.includes('<table>'));
+  assert(html.includes('HMI_RT_1'));
+  assert(html.includes('Alarm_1'));
 });
 
 test('xlsx: genera un ZIP OOXML válido como contenedor', () => {
@@ -161,6 +174,9 @@ test('las fuentes externas no se exponen en modo seguro', () => {
   assert.strictEqual(policy.isExposed('GenerateBlocksFromExternalSource', true), false);
   assert.strictEqual(policy.isExposed('SetPlcTag', true), true);
   assert.strictEqual(policy.isExposed('SetPlcTag', false), false);
+  assert.strictEqual(policy.isExposed('GetHmiScreens', false), true);
+  assert.strictEqual(policy.isExposed('GetHmiTagDetails', false), true);
+  assert.strictEqual(policy.isExposed('EnsureUnifiedHmiTag', true), false);
 });
 
 (async () => {

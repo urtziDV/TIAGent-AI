@@ -1,5 +1,25 @@
 # Changelog / Cambios
 
+## 0.9.0 — 2026-12-31
+
+### Español
+
+- **HMI de solo lectura para el agente**: pantallas, tags, conexiones y alarmas discretas Unified (selección curada de herramientas de lectura).
+- **Documentación HMI** en Markdown, HTML y XLSX: resumen, pantallas y elementos, tags con binding, conexiones y alarmas; hojas HMI propias en Excel.
+- La documentación tolera lecturas HMI parciales y las reporta como avisos.
+- Validado en una copia con WinCC Unified: una pantalla, un tag y una alarma; sin cambios en el proyecto original.
+- Sin escritura HMI en esta versión: el MCP no permite restaurar automáticamente todos los objetos HMI; se pospone hasta tener un snapshot reversible.
+- Sigue pendiente PLCSIM V21 (punto 7) y su integración externa, que el MCP no cubre.
+
+### English
+
+- **Read-only HMI for the agent**: Unified screens, tags, connections and discrete alarms (curated read-only tool selection).
+- **HMI documentation** in Markdown, HTML and XLSX: summary, screens and items, tags with binding, connections and alarms; dedicated HMI sheets in Excel.
+- Documentation tolerates partial HMI reads and reports them as warnings.
+- Validated on a copy with WinCC Unified: one screen, one tag and one alarm; the original project was untouched.
+- No HMI writing in this version: the MCP cannot automatically restore every HMI object, so it is deferred until a reversible snapshot exists.
+- PLCSIM V21 (item 7) and its external integration remain pending; the MCP does not cover it.
+
 ## 0.8.0 — 2026-12-31
 
 ### Español

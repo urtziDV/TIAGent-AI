@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.8.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.9.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.8.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.9.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -165,7 +165,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Herramientas como `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` o `SaveProject` pedirán aprobación o quedarán bloqueadas según el modo y la política del gateway.
 - La aprobación muestra la **herramienta** y los **argumentos** en dos pestañas: **Argumentos** y **Vista previa** (dry-run o diff). Puedes **Permitir**, **Denegar** o marcar **Recordar esta herramienta durante esta conversación**.
 - Las herramientas de lectura se ejecutan sin preguntar.
-- No hay herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, HMI ni release.
+- No hay herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, escritura HMI ni release. La lectura HMI sí está disponible.
 
 <p align="center"><img src="screenshots/tia-approval.png" alt="Diálogo de aprobación de escritura" width="480"></p>
 
@@ -215,7 +215,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - El botón **Documentar** de la cabecera abre un diálogo para guardar el proyecto como Markdown (`.md`), HTML (`.html`) o Excel (`.xlsx`).
 - Incluye resumen, bloques, lista de E/S, tablas y etiquetas, UDTs con sus campos, referencias textuales entre bloques y un anexo con el código exportado. En Excel se reparte en hojas (Resumen, Bloques, Entradas, Salidas, Etiquetas, UDTs, Campos UDT, Llamadas, Avisos y Código).
 - La generación es de solo lectura y no modifica el proyecto. Las referencias entre bloques se detectan por búsqueda textual, por lo que son aproximadas; no sustituyen las referencias cruzadas de TIA Portal ni una revisión humana.
-- Las alarmas y pantallas HMI todavía no se incluyen en esta exportación; se añadirán con la integración HMI.
+- Las pantallas, tags, conexiones y alarmas HMI se incluyen desde la versión 0.9.0 cuando el proyecto tiene software HMI.
 
 ### 4.6. Biblioteca de plantillas
 
@@ -236,6 +236,14 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Después de exportar se muestra el estado, el resumen y el diff contra HEAD, y el resultado del `git add`/commit. El commit usa un pathspec para incluir solo la carpeta exportada; los cambios ajenos que ya estuvieran preparados siguen en el índice.
 - Para crear un commit, Git necesita `user.name` y `user.email` configurados. La rama y el repositorio raíz se resuelven con `git`. No se guarda un archivo `.zap`; el historial es de texto y reconstruible con Git.
 - La comparación es la exportación actual frente a HEAD; los commits anteriores se consultan con las herramientas normales de Git.
+
+### 4.8. HMI de solo lectura y documentación
+
+- Con un HMI WinCC Unified o Basic en el proyecto, el botón **Documentar** incluye una sección HMI con resumen, pantallas y elementos, tags HMI con su binding, conexiones y alarmas discretas. En XLSX se añaden las hojas `HMI Pantallas`, `HMI Tags`, `HMI Alarmas` y `HMI Conexiones`.
+- El agente puede consultar HMI en solo lectura (pantallas, tags, conexiones y alarmas) para explicar o auditar el programa. No hay herramientas HMI de escritura en el agente.
+- Las alarmas discretas se leen en WinCC Unified. La lectura puede devolver avisos parciales (por ejemplo, una propiedad no accesible); el documento muestra los campos disponibles.
+- **Límite:** la escritura HMI (crear pantallas, alarmas o bindings) no está expuesta todavía porque el MCP no ofrece una restauración automática y completa de todos los objetos HMI; no se activa una escritura que no se pueda deshacer.
+- PLCSIM V21 sigue pendiente de instalación en el entorno de validación; el punto 7 del roadmap no está cerrado.
 
 ## 5. Configuración y rutas
 
@@ -318,7 +326,7 @@ Endpoints usados:
 - Las peticiones y los resultados de herramientas se envían al proveedor del modelo. Revisa qué información es aceptable enviar.
 - La ventana se ejecuta en un hilo STA propio dentro del proceso de Add-In de TIA; no bloquea la interfaz principal de TIA.
 - El Add-In no está firmado. La tarjeta Add-Ins muestra «Unsigned» y TIA pide confianza.
-- Las herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, HMI y release están excluidas.
+- Las herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, escritura HMI y release están excluidas. La lectura HMI sí está expuesta.
 
 ## 7. Solución de problemas
 
@@ -348,7 +356,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.8.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.9.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 
