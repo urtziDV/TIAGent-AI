@@ -1,5 +1,25 @@
 # Changelog / Cambios
 
+## 0.12.0 — 2026-12-31
+
+### Español
+
+- **Contexto local indexado**: **Documentar** en Markdown y **Más > Indexar contexto del proyecto** guardan un índice local por proyecto en `%APPDATA%\TIAgentAI\context\<proyecto>.json`.
+- Nueva herramienta de solo lectura `SearchProjectContext` para el agente: búsqueda por palabras sin distinguir mayúsculas ni acentos, con fragmentos y sección. Sin aprobación ni checkpoint.
+- Endpoints `/api/context/index` y `/api/context/search`.
+- Es búsqueda por palabras clave, no un índice semántico con embeddings.
+- Pruebas unitarias: 17/17; integración con 8 escenarios, incluido el agente llamando a `SearchProjectContext`.
+- Siguen pendientes PLCSIM V21, la escritura HMI y la interfaz en inglés.
+
+### English
+
+- **Local indexed context**: Markdown **Document** and **Más > Indexar contexto del proyecto** save a per-project local index in `%APPDATA%\TIAgentAI\context\<project>.json`.
+- New read-only agent tool `SearchProjectContext`: word search, case- and accent-insensitive, returning snippets and section. No approval or checkpoint.
+- Endpoints `/api/context/index` and `/api/context/search`.
+- It is keyword search, not a semantic/embedding index.
+- Unit tests: 17/17; integration with 8 scenarios, including the agent calling `SearchProjectContext`.
+- PLCSIM V21, HMI writing and the English UI remain pending.
+
 ## 0.11.0 — 2026-12-31
 
 ### Español

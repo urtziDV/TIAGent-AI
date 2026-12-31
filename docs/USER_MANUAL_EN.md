@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.11.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.12.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.11.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.12.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -254,7 +254,7 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - API keys for remote providers are encrypted with DPAPI (Windows, current user) when saved in `config.json`. The file does not contain the key in clear text. If it is copied to another user/machine, re-enter it.
 - **Registro** shows the latest entries from `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`: call start, approvals (allowed/denied), result and checkpoint. Arguments are summarized and keys are masked. The log is local and is not uploaded to any server.
 - The log includes read-only and write tools; use it to review what the agent did and what the user approved.
-- Semantic indexing of local documentation and HMI writing are still pending.
+- HMI writing is still pending; local project context is described in 4.11.
 
 ### 4.10. History and usage improvements
 
@@ -268,6 +268,15 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - When the gateway finishes a response and the window is not focused, the taskbar flashes (task notification).
 - History is local and contains the conversation and tool context; it is not uploaded to any server. Export it to Markdown before sharing.
 - **Still pending in this area**: English UI and a browser for multiple saved chats.
+
+### 4.11. Local indexed context
+
+- **Document** in Markdown also stores a local documentation index at `%APPDATA%\TIAgentAI\context\<project>.json`. **Más > Indexar contexto del proyecto** does the same directly.
+- The agent can use the read-only `SearchProjectContext` tool: it searches by words (case- and accent-insensitive) and returns snippets with their section. It needs no approval and creates no checkpoint.
+- The index is local and is not sent to any server. It is keyword search, not a semantic/embedding index or a vector database.
+- If there is no index, the agent asks to index the documentation. Re-index after significant changes; indexing regenerates the documentation.
+- It can find blocks, exported code, tags, UDTs, HMI and sections of the generated documentation.
+
 ## 5. Configuration and paths
 
 | Item | Path |

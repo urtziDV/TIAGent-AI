@@ -1174,6 +1174,40 @@ namespace TIAgentAI
             if (follow) ScrollTranscriptToEnd();
         }
 
+        private async Task IndexContextAsync()
+        {
+            if (_busy || !_uiReady) return;
+            SetBusy(true);
+            try
+            {
+                Dictionary<string, object> res = await _gateway.PostContextIndexAsync();
+                Dictionary<string, object> report = JsonUtil.AsDict(res.ContainsKey("report") ? res["report"] : null);
+                string text = "Contexto local indexado.";
+                if (report != null)
+                {
+                    text += "\n\nProyecto: " + JsonUtil.Str(report, "project", "") +
+                        "\nFragmentos: " + JsonUtil.Int(report, "chunks", 0) +
+                        " · " + JsonUtil.Int(report, "bytes", 0) + " bytes indexados." +
+                        "\n\nEl agente puede usar SearchProjectContext en las próximas preguntas.";
+                }
+                AppendReport("Contexto del proyecto", text, true);
+                SetStatus("Contexto local indexado.");
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("IndexContextAsync error: " + ex);
+                AppendError("No se pudo indexar el contexto del proyecto: " + ex.Message);
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
+            }
+        }
+
         private async Task LoadHistoryAsync()
         {
             if (_historyLoaded || _closing) return;
@@ -1241,6 +1275,10 @@ namespace TIAgentAI
             _moreMenu.Items.Add(next);
 
             _moreMenu.Items.Add(new ToolStripSeparator());
+
+            ToolStripMenuItem index = new ToolStripMenuItem("Indexar contexto del proyecto");
+            index.Click += async delegate { await IndexContextAsync(); };
+            _moreMenu.Items.Add(index);
 
             ToolStripMenuItem prompts = new ToolStripMenuItem("Plantillas de prompt");
             AddPrompt(prompts, "Resumen del proyecto", "Resume el proyecto abierto: PLC, bloques, etiquetas y estado.");

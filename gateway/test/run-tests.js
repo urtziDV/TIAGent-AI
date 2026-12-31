@@ -219,6 +219,7 @@ async function scenario(name, opts) {
     await scenario('5. Solo lectura: tags (herramienta no-lite)', { mode: 'read', message: 'dame las tags', approve: true, expectTools: ['GetPlcTags'], expectToolOk: true });
     await scenario('6. Varias herramientas en un turno', { mode: 'read', message: 'haz varias comprobaciones', approve: true, expectTools: ['GetProjectTree', 'GetSoftwareTree'], expectToolOk: true });
     await scenario('7. Escritura denegada', { mode: 'write', message: 'crea otro archivo scl', approve: false, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile' });
+    await scenario('8. Contexto local: el agente busca en el índice', { mode: 'read', message: 'busca en el contexto del proyecto', approve: true, expectTools: ['SearchProjectContext'], expectToolOk: true });
     console.log('\n=== Registro de auditoría ===');
     try {
       const auditLog = await get('/api/audit-log?limit=500');

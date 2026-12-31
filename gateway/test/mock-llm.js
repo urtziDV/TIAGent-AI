@@ -42,6 +42,7 @@ function lastTurn(messages) {
 
 function pickScenario(text) {
   const t = String(text || '').toLowerCase();
+  if (t.includes('contexto')) return 'contexto';
   if (t.includes('varias')) return 'varias';
   if (t.includes('tags') || t.includes('etiquetas')) return 'tags';
   if (t.includes('archivo') || t.includes('aprobar')) return 'archivo';
@@ -52,6 +53,9 @@ function pickScenario(text) {
 }
 
 function toolsFor(scenario) {
+  if (scenario === 'contexto') {
+    return [{ name: 'SearchProjectContext', args: { query: 'FB_Control_Zona', maxResults: 3 } }];
+  }
   if (scenario === 'varias') {
     return [
       { name: 'GetProjectTree', args: {} },

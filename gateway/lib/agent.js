@@ -5,6 +5,7 @@ const { apiKeyFor } = require('./config');
 const policy = require('./toolPolicy');
 const { buildPreview } = require('./preview');
 const { summarizeArgs } = require('./auditTrail');
+const contextIndex = require('./contextIndex');
 
 const MAX_USER_TURNS = 24;
 
@@ -201,6 +202,7 @@ function buildSystemPrompt(session, tia) {
   lines.push('7. Responde en el idioma del usuario (normalmente español), con claridad y brevedad. Explica qué has comprobado y qué has cambiado.');
   lines.push('8. No hables de límites inexistentes ni de herramientas que no tienes; si una capacidad no está en tu lista, dilo con naturalidad.');
   lines.push('9. Cada escritura aprobada crea un checkpoint de seguridad antes de ejecutarse y el usuario puede deshacer el último cambio desde el botón "Deshacer último cambio". No tienes una herramienta para deshacer; si te lo pide, indícale ese botón. El rollback puede dejar carpetas vacías creadas por el agente.');
+  lines.push('10. Si el usuario ha indexado la documentación del proyecto (Documentar o Más > Indexar contexto), usa SearchProjectContext para localizar bloques, tags o procedimientos antes de abrir código. Es solo lectura y local.');
   lines.push('');
   lines.push('Estás integrado en la ventana de TIA Portal; el usuario ve tus mensajes y las peticiones de aprobación.');
   return lines.join('\n');
@@ -265,6 +267,19 @@ class Agent {
     this.checkpoints = this.options.checkpoints || null;
     this.audit = this.options.audit || (() => {});
     this._verifiedTools = null;
+    this.localTools = new Map();
+    this.localTools.set('SearchProjectContext', {
+      name: 'SearchProjectContext',
+      description: 'Busca en el índice local de documentación del proyecto (creado con Documentar o Más > Indexar contexto). Devuelve fragmentos con su sección. Solo lectura; no envía nada fuera del equipo.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Texto o nombres de bloque/tag a buscar.' },
+          maxResults: { type: 'integer', description: 'Número máximo de resultados (1-10).', default: 5 },
+        },
+        required: ['query'],
+      },
+    });
   }
 
   _audit(entry) {
@@ -277,6 +292,7 @@ class Agent {
       if (!policy.isExposed(t.name, allowWrite)) continue;
       defs.push(t);
     }
+    for (const t of this.localTools.values()) defs.push(t);
     return defs;
   }
 
@@ -367,7 +383,9 @@ class Agent {
         emit({ type: 'tool_call', id: tc.id, name: toolName, args: args });
         this._audit(Object.assign({ type: 'tool_call', tool: toolName, args: summarizeArgs(args) }, auditBase));
 
-        const toolDef = this.client.toolsByName.get(toolName);
+        const localTool = this.localTools.get(toolName);
+        const isLocalTool = Boolean(localTool);
+        const toolDef = localTool || this.client.toolsByName.get(toolName);
         let toolResultText = '';
         let toolOk = false;
         let changeEvent = null;
@@ -375,13 +393,13 @@ class Agent {
           toolResultText = 'ERROR: los argumentos JSON de la herramienta no son válidos: ' + parseError;
         } else if (!toolDef) {
           toolResultText = 'ERROR: la herramienta "' + toolName + '" no existe en el servidor TIA MCP.';
-        } else if (!policy.isExposed(toolName, session.allowWrite)) {
+        } else if (!isLocalTool && !policy.isExposed(toolName, session.allowWrite)) {
           toolResultText = session.allowWrite
             ? 'ERROR: la herramienta "' + toolName + '" no está permitida en este agente.'
             : 'ERROR: estás en modo SOLO LECTURA y "' + toolName + '" modifica el proyecto. Pide al usuario que active "Permitir cambios en el proyecto".';
         } else {
           let allowed = true;
-          if (policy.needsApproval(toolName, args, session.allowWrite) && !session.approvedTools.has(toolName)) {
+          if (!isLocalTool && policy.needsApproval(toolName, args, session.allowWrite) && !session.approvedTools.has(toolName)) {
             let preview = '';
             try {
               const pv = await buildPreview({
@@ -408,7 +426,7 @@ class Agent {
           let checkpoint = null;
           if (allowed) {
             try {
-              if (this.checkpoints) {
+              if (this.checkpoints && !isLocalTool) {
                 checkpoint = await this.checkpoints.beforeWrite(toolName, args, {
                   project: tiaStatus && tiaStatus.project,
                 });
@@ -421,9 +439,27 @@ class Agent {
 
           if (allowed) {
             try {
-              const res = await this.client.callTool(toolName, args);
-              toolOk = Boolean(res.ok);
-              toolResultText = (res.ok ? '' : 'ERROR de la herramienta: ') + (res.text || (res.ok ? '(sin salida)' : '(sin detalle)'));
+              if (isLocalTool) {
+                if (toolName === 'SearchProjectContext') {
+                  const query = String(args.query || '').trim();
+                  if (!query) {
+                    toolOk = false;
+                    toolResultText = 'ERROR: indica una consulta para SearchProjectContext.';
+                  } else {
+                    const project = tiaStatus && tiaStatus.project ? tiaStatus.project : '';
+                    const r = contextIndex.search(project, query, args.maxResults);
+                    toolOk = Boolean(r.ok);
+                    toolResultText = r.text || '';
+                  }
+                } else {
+                  toolOk = false;
+                  toolResultText = 'ERROR: herramienta local desconocida.';
+                }
+              } else {
+                const res = await this.client.callTool(toolName, args);
+                toolOk = Boolean(res.ok);
+                toolResultText = (res.ok ? '' : 'ERROR de la herramienta: ') + (res.text || (res.ok ? '(sin salida)' : '(sin detalle)'));
+              }
             } catch (e) {
               toolOk = false;
               toolResultText = 'ERROR ejecutando "' + toolName + '": ' + (e.message || e);

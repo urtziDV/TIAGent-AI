@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.11.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.12.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.11.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.12.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -254,7 +254,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Las claves API de proveedores remotos se cifran con DPAPI (Windows, usuario actual) al guardarse en `config.json`. El archivo no contiene la clave en claro. Si se copia a otro usuario/equipo, hay que volver a introducirla.
 - **Registro** muestra las últimas entradas de `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`: inicio de llamada, aprobaciones (permitida/denegada), resultado y checkpoint. Los argumentos se resumen y las claves se enmascaran. El registro es local y no se sube a ningún servidor.
 - El registro incluye las herramientas de solo lectura y las de escritura; sirve para revisar qué hizo el agente y qué aprobó el usuario.
-- La indexación semántica de documentación local y la escritura HMI siguen pendientes.
+- La escritura HMI sigue pendiente; el contexto local del proyecto se describe en 4.11.
 
 ### 4.10. Historial y mejoras de uso
 
@@ -268,6 +268,15 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Cuando el gateway termina una respuesta y la ventana no tiene el foco, la barra de tareas parpadea (aviso de tarea).
 - El historial es local y contiene conversación y contexto de herramientas; no se sube a ningún servidor. Para compartirlo, expórtalo antes a Markdown.
 - **Pendiente en este bloque**: interfaz en inglés y navegador de varios chats guardados.
+
+### 4.11. Contexto local indexado
+
+- **Documentar** en Markdown guarda además un índice local de la documentación en `%APPDATA%\TIAgentAI\context\<proyecto>.json`. **Más > Indexar contexto del proyecto** hace lo mismo directamente.
+- El agente puede usar la herramienta de solo lectura `SearchProjectContext`: busca por palabras (sin distinguir mayúsculas ni acentos) y devuelve fragmentos con su sección. No requiere aprobación ni crea checkpoint.
+- El índice es local y no se envía a ningún servidor. Es una búsqueda por palabras clave, no un índice semántico con embeddings ni una base vectorial.
+- Si no hay índice, el agente pedirá indexar la documentación. Vuelve a indexar después de cambios importantes; la documentación se regenera al indexar.
+- Qué puede encontrar: bloques, código exportado, etiquetas, UDTs, HMI y secciones de la documentación generada.
+
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -380,7 +389,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.11.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.12.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

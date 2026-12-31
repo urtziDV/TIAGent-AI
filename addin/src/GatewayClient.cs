@@ -58,6 +58,11 @@ namespace TIAgentAI
             return JsonUtil.ParseObject(body);
         }
 
+        public async Task<Dictionary<string, object>> PostContextIndexAsync()
+        {
+            return await PostJsonAsync("api/context/index", new Dictionary<string, object>()).ConfigureAwait(false);
+        }
+
         public async Task<Dictionary<string, object>> GetChatHistoryAsync()
         {
             HttpResponseMessage resp = await _http.GetAsync("api/chat-history").ConfigureAwait(false);

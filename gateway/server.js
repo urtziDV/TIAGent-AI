@@ -16,8 +16,9 @@ const { metadata: templateMetadata, buildTemplatePlan, listSoftware } = require(
 const { gitInfo, exportToGit } = require('./lib/gitExport');
 const auditTrail = require('./lib/auditTrail');
 const chatHistory = require('./lib/chatHistory');
+const contextIndex = require('./lib/contextIndex');
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -471,6 +472,10 @@ async function handleApi(req, res, url) {
         format: String((body && body.format) || 'md').toLowerCase(),
         tiaVersion: activeTiaVersion,
       });
+      if (report.format === 'md' && report.contentBase64) {
+        const idx = contextIndex.save(report.project, Buffer.from(report.contentBase64, 'base64').toString('utf8'));
+        if (idx.ok) report.contextIndex = { chunks: idx.chunks, bytes: idx.bytes };
+      }
       log('Documentación generada: ' + report.project + ' · ' + report.format + ' · ' + report.bytes + ' bytes');
       return sendJson(res, 200, { ok: true, report: report });
     } catch (e) {
@@ -479,6 +484,38 @@ async function handleApi(req, res, url) {
     } finally {
       session.busy = false;
     }
+  }
+
+  if (method === 'POST' && pathname === '/api/context/index') {
+    if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de indexar el contexto.' });
+    const st = await refreshTiaStatus(true);
+    if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
+    session.busy = true;
+    try {
+      const report = await generateDocumentation(tiaClient, { format: 'md', tiaVersion: activeTiaVersion });
+      const markdown = Buffer.from(report.contentBase64 || '', 'base64').toString('utf8');
+      const idx = contextIndex.save(report.project, markdown);
+      if (!idx.ok) throw new Error(idx.error || 'No se pudo guardar el índice de contexto.');
+      log('Contexto local indexado: ' + report.project + ' · ' + idx.chunks + ' fragmentos');
+      return sendJson(res, 200, {
+        ok: true,
+        report: { project: report.project, chunks: idx.chunks, bytes: idx.bytes, summary: report.summary },
+      });
+    } catch (e) {
+      log('Contexto error: ' + (e.stack || e.message || e));
+      return sendJson(res, 400, { ok: false, error: e.message || String(e) });
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/context/search') {
+    let body = {};
+    try { body = await readBody(req); } catch (e) { body = {}; }
+    const st = await refreshTiaStatus(false);
+    if (!st.project) return sendJson(res, 409, { ok: false, error: 'No hay un proyecto abierto.' });
+    const r = contextIndex.search(st.project, String((body && body.query) || ''), body && body.maxResults);
+    return sendJson(res, 200, { ok: r.ok, project: st.project, query: r.query, generatedAt: r.generatedAt || '', results: r.results, text: r.text });
   }
 
   if (method === 'POST' && pathname === '/api/approval') {

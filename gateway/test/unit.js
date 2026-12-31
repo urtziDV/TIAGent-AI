@@ -229,6 +229,29 @@ test('historial de chat: guarda, recarga y borra por proyecto', () => {
   }
 });
 
+test('contexto local: indexa y busca por encabezado y contenido', () => {
+  const old = process.env.TIAGENT_AI_CONTEXT_DIR;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tiagent-context-'));
+  process.env.TIAGENT_AI_CONTEXT_DIR = dir;
+  const modPath = require.resolve('../lib/contextIndex');
+  delete require.cache[modPath];
+  try {
+    const context = require('../lib/contextIndex');
+    const saved = context.save('Proyecto Demo', '# Documentación\n\n## FB_Control_Zona\n\nControla la zona y el motor.\n\n## Etiquetas\n\nStart y Stop.');
+    assert.strictEqual(saved.ok, true);
+    assert(saved.chunks >= 2);
+    const found = context.search('Proyecto Demo', 'control zona', 3);
+    assert.strictEqual(found.ok, true);
+    assert(found.results.some((r) => r.heading.includes('FB_Control_Zona')));
+    assert.strictEqual(context.search('Proyecto Demo', 'inexistente', 3).ok, false);
+    assert.strictEqual(context.search('Otro', 'zona', 3).ok, false);
+  } finally {
+    delete require.cache[modPath];
+    if (old === undefined) delete process.env.TIAGENT_AI_CONTEXT_DIR; else process.env.TIAGENT_AI_CONTEXT_DIR = old;
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+  }
+});
+
 test('proveedores locales: Ollama y LM Studio no requieren clave', () => {
   assert.strictEqual(configDefaults.providers.ollama.local, true);
   assert.strictEqual(configDefaults.providers.ollama.requiresApiKey, false);
