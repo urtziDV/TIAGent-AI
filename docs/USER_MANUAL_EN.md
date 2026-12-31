@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.10.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.11.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.10.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.11.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -126,7 +126,7 @@ On V19 the context menu entry has no icon (the icon API exists from V20). The ic
    - **Nuevo chat** and **Configurar claves**;
    - the **Permitir cambios en el proyecto (con confirmación)** checkbox;
    - the **TIA conectado · project name** status and the session status;
-- the **Undo last change** (write mode required), **Audit**, **Document**, **Templates**, **Git** and **Registro** buttons.
+- the **Undo last change** (write mode required), **Audit**, **Document**, **Templates**, **Git**, **Registro** buttons and the **Más** menu.
 5. If the provider has no key, click **Configurar claves** and add one.
 6. Type the request and click **Enviar** (or press `Ctrl+Enter`).
 
@@ -255,6 +255,19 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - **Registro** shows the latest entries from `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`: call start, approvals (allowed/denied), result and checkpoint. Arguments are summarized and keys are masked. The log is local and is not uploaded to any server.
 - The log includes read-only and write tools; use it to review what the agent did and what the user approved.
 - Semantic indexing of local documentation and HMI writing are still pending.
+
+### 4.10. History and usage improvements
+
+- **Persistent history**: the gateway stores the conversation per project in `%APPDATA%\TIAgentAI\chats\<project>.json`, and the Add-In shows it when the window opens as “Historial anterior”. The agent keeps context after reopening or restarting the gateway. **Nuevo chat** clears the current project's history.
+- **Más**:
+  - **Exportar conversación…** (Ctrl+E): saves the transcript as Markdown.
+  - **Buscar en la conversación…** (Ctrl+F) and **F3**: find the next match, case-insensitive.
+  - **Plantillas de prompt**: inserts example prompts into the input box.
+  - **Atajos de teclado**: shows the shortcut list.
+- Shortcuts: Ctrl+Enter sends, Ctrl+N starts a new chat, Ctrl+L focuses the input, Ctrl+E exports and Ctrl+F/F3 search.
+- When the gateway finishes a response and the window is not focused, the taskbar flashes (task notification).
+- History is local and contains the conversation and tool context; it is not uploaded to any server. Export it to Markdown before sharing.
+- **Still pending in this area**: English UI and a browser for multiple saved chats.
 ## 5. Configuration and paths
 
 | Item | Path |

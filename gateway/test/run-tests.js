@@ -234,6 +234,20 @@ async function scenario(name, opts) {
       failures++;
       console.log('CHECK FALLIDOS: auditoría: ' + (e.message || e));
     }
+    console.log('\n=== Historial persistente ===');
+    try {
+      const hist = await get('/api/chat-history');
+      const messages = Array.isArray(hist.messages) ? hist.messages : [];
+      const userMessages = messages.filter((m) => m.role === 'user').length;
+      const assistantMessages = messages.filter((m) => m.role === 'assistant' && String(m.content || '').length > 0).length;
+      const histOk = Boolean(hist && hist.ok && hist.project && userMessages > 0 && assistantMessages > 0);
+      console.log('historial:', histOk ? ('ok · ' + hist.project + ' · ' + userMessages + ' mensajes de usuario · ' + assistantMessages + ' respuestas') : 'sin mensajes restaurables');
+      console.log(histOk ? 'ESCENARIO OK' : 'CHECK FALLIDOS: el historial no devolvió la conversación');
+      if (!histOk) failures++;
+    } catch (e) {
+      failures++;
+      console.log('CHECK FALLIDOS: historial: ' + (e.message || e));
+    }
   } catch (e) {
     failures++;
     console.error('\nFALLO GENERAL:', e && e.stack ? e.stack : e);

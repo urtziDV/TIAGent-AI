@@ -33,6 +33,7 @@ namespace TIAgentAI
         private System.Windows.Forms.Timer _textFlushTimer;
         private bool _closing;
         private bool _tiaConnected;
+        private bool _historyLoaded;
         private string _initialPrompt;
         private bool _initialAutoSend;
 
@@ -51,6 +52,9 @@ namespace TIAgentAI
         private Button _templateButton;
         private Button _gitButton;
         private Button _auditLogButton;
+        private Button _moreButton;
+        private ContextMenuStrip _moreMenu;
+        private string _lastSearch = "";
         private CheckBox _allowWriteCheck;
         private TextBox _input;
         private Label _statusLabel;
@@ -347,6 +351,12 @@ namespace TIAgentAI
             _auditLogButton.Click += async delegate { await OpenAuditLogAsync(); };
             header.Controls.Add(_auditLogButton);
 
+            _moreButton = MakeButton("Más", 80);
+            _moreButton.Location = new Point(750, 84);
+            _moreButton.Click += delegate { ShowMoreMenu(); };
+            header.Controls.Add(_moreButton);
+            BuildMoreMenu();
+
             _allowWriteCheck = new CheckBox();
             _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
             _allowWriteCheck.AutoSize = false;
@@ -542,6 +552,7 @@ namespace TIAgentAI
                 }
                 AddInLog.Write("InitializeAsync: gateway healthy, loading config");
                 await ReloadConfigAsync(true);
+                await LoadHistoryAsync();
                 if (!string.IsNullOrEmpty(_initialPrompt))
                 {
                     string prompt = _initialPrompt;
@@ -716,6 +727,7 @@ namespace TIAgentAI
             if (_templateButton != null) _templateButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
             if (_gitButton != null) _gitButton.Enabled = enabled && _tiaConnected;
             if (_auditLogButton != null) _auditLogButton.Enabled = enabled;
+            if (_moreButton != null) _moreButton.Enabled = enabled;
         }
 
         private void SetStatus(string text)
@@ -770,7 +782,7 @@ namespace TIAgentAI
                 MessageBox.Show(this, "Selecciona un proveedor.", "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (!p.HasKey)
+            if (!p.HasKey && p.RequiresApiKey)
             {
                 MessageBox.Show(this, "El proveedor " + p.Label + " no tiene clave API. Configúrala en \"Configurar claves\".",
                     "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -974,6 +986,7 @@ namespace TIAgentAI
             {
                 FlushAssistantText();
                 SetStatus("Listo.");
+                NotifyResponseDone();
             }
         }
 
@@ -982,6 +995,37 @@ namespace TIAgentAI
         [DllImport("user32.dll")]
         private static extern bool GetScrollRange(IntPtr hWnd, int nBar, out int lpMinPos, out int lpMaxPos);
         private const int SbVert = 1;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FLASHWINFO
+        {
+            public uint cbSize;
+            public IntPtr hwnd;
+            public uint dwFlags;
+            public uint uCount;
+            public uint dwTimeout;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+
+        private void NotifyResponseDone()
+        {
+            if (_closing) return;
+            try
+            {
+                if (ContainsFocus && WindowState != FormWindowState.Minimized) return;
+                FLASHWINFO info = new FLASHWINFO();
+                info.cbSize = (uint)Marshal.SizeOf(typeof(FLASHWINFO));
+                info.hwnd = Handle;
+                info.dwFlags = 3 | 12; // FLASHW_ALL | FLASHW_TIMERNOFG
+                info.uCount = 3;
+                info.dwTimeout = 0;
+                FlashWindowEx(ref info);
+            }
+            catch { }
+        }
+
 
         private bool IsTranscriptAtBottom()
         {
@@ -1026,7 +1070,7 @@ namespace TIAgentAI
         private void AppendWelcome()
         {
             AppendRich("TIAgent AI", _roleColor, new Font("Segoe UI", 14f, FontStyle.Bold));
-            AppendRich("\nAgente IA para TIA Portal " + TiaBuildInfo.DisplayVersion + " con DeepSeek, Claude, OpenAI y Gemini.\n", _muted, _baseFont);
+            AppendRich("\nAgente IA para TIA Portal " + TiaBuildInfo.DisplayVersion + " con DeepSeek, Claude, OpenAI, Gemini, Ollama y LM Studio.\n", _muted, _baseFont);
             AppendRich("Pregúntame por el proyecto abierto. La escritura está desactivada hasta que marques «Permitir cambios»; cada modificación pedirá confirmación.\n", _muted, _baseFont);
             _lastWasNewline = true;
         }
@@ -1128,6 +1172,202 @@ namespace TIAgentAI
             if (t.Length > 16000) t = t.Substring(0, 16000) + "\r\n…";
             if (t.Length > 0) AppendRich(t + "\r\n", _textColor, _monoFont);
             if (follow) ScrollTranscriptToEnd();
+        }
+
+        private async Task LoadHistoryAsync()
+        {
+            if (_historyLoaded || _closing) return;
+            _historyLoaded = true;
+            try
+            {
+                Dictionary<string, object> res = await _gateway.GetChatHistoryAsync();
+                object[] messages = JsonUtil.AsArray(res.ContainsKey("messages") ? res["messages"] : null);
+                if (messages == null || messages.Length == 0) return;
+                bool markerAdded = false;
+                int rendered = 0;
+                foreach (object item in messages)
+                {
+                    Dictionary<string, object> m = JsonUtil.AsDict(item);
+                    if (m == null) continue;
+                    string role = JsonUtil.Str(m, "role", "");
+                    string content = JsonUtil.Str(m, "content", "");
+                    if (content.Length == 0) continue;
+                    if (role != "user" && role != "assistant") continue;
+                    if (!markerAdded)
+                    {
+                        FlushAssistantText();
+                        bool follow = IsTranscriptAtBottom();
+                        EnsureBlankLine();
+                        AppendRich("──────── Historial anterior ────────\n", _muted, _baseFont);
+                        markerAdded = true;
+                    }
+                    if (role == "user") AppendUser(content);
+                    else AppendHistoryAssistant(content);
+                    rendered++;
+                }
+                if (rendered > 0) SetStatus("Historial anterior cargado.");
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("LoadHistoryAsync error: " + ex);
+            }
+        }
+
+        private void AppendHistoryAssistant(string content)
+        {
+            FlushAssistantText();
+            bool follow = IsTranscriptAtBottom();
+            EnsureBlankLine();
+            AppendRich("TIAgent AI\n", _roleColor, _boldFont);
+            AppendRich((content ?? "").TrimEnd() + "\n", _textColor, _baseFont);
+            if (follow) ScrollTranscriptToEnd();
+        }
+
+        private void BuildMoreMenu()
+        {
+            _moreMenu = new ContextMenuStrip();
+            _moreMenu.Font = _baseFont;
+
+            ToolStripMenuItem export = new ToolStripMenuItem("Exportar conversación…  (Ctrl+E)");
+            export.Click += delegate { ExportChat(); };
+            _moreMenu.Items.Add(export);
+
+            ToolStripMenuItem find = new ToolStripMenuItem("Buscar en la conversación…  (Ctrl+F)");
+            find.Click += delegate { FindInChat(); };
+            _moreMenu.Items.Add(find);
+
+            ToolStripMenuItem next = new ToolStripMenuItem("Siguiente resultado  (F3)");
+            next.Click += delegate { FindNext(); };
+            _moreMenu.Items.Add(next);
+
+            _moreMenu.Items.Add(new ToolStripSeparator());
+
+            ToolStripMenuItem prompts = new ToolStripMenuItem("Plantillas de prompt");
+            AddPrompt(prompts, "Resumen del proyecto", "Resume el proyecto abierto: PLC, bloques, etiquetas y estado.");
+            AddPrompt(prompts, "Auditoría de solo lectura", "Haz una auditoría de solo lectura y explica los hallazgos.");
+            AddPrompt(prompts, "Documentación en Markdown", "Genera la documentación del proyecto en Markdown.");
+            AddPrompt(prompts, "Revisar compilación", "Revisa los errores de compilación y propón una corrección.");
+            AddPrompt(prompts, "Plan de pruebas", "Propón un plan de pruebas para el bloque seleccionado.");
+            _moreMenu.Items.Add(prompts);
+
+            ToolStripMenuItem shortcuts = new ToolStripMenuItem("Atajos de teclado…");
+            shortcuts.Click += delegate { ShowShortcuts(); };
+            _moreMenu.Items.Add(shortcuts);
+        }
+
+        private void AddPrompt(ToolStripMenuItem parent, string caption, string prompt)
+        {
+            ToolStripMenuItem item = new ToolStripMenuItem(caption);
+            item.Click += delegate { UsePrompt(prompt); };
+            parent.DropDownItems.Add(item);
+        }
+
+        private void UsePrompt(string prompt)
+        {
+            if (_input == null) return;
+            _input.Text = prompt;
+            _input.SelectionStart = _input.Text.Length;
+            _input.Focus();
+        }
+
+        private void ShowMoreMenu()
+        {
+            if (_moreMenu == null || _moreButton == null) return;
+            _moreMenu.Show(_moreButton, new Point(0, _moreButton.Height));
+        }
+
+        private void ShowShortcuts()
+        {
+            MessageBox.Show(this,
+                "Ctrl+Enter: enviar\nCtrl+N: nuevo chat\nCtrl+E: exportar conversación\nCtrl+F: buscar\nF3: siguiente resultado\nCtrl+L: ir al cuadro de texto",
+                "Atajos de teclado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void ExportChat()
+        {
+            if (_transcript == null) return;
+            FlushAssistantText();
+            string body = (_transcript.Text ?? "").Trim();
+            if (body.Length == 0)
+            {
+                MessageBox.Show(this, "No hay conversación que exportar.", "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Exportar conversación";
+                dialog.Filter = "Markdown (*.md)|*.md";
+                dialog.DefaultExt = "md";
+                dialog.AddExtension = true;
+                dialog.FileName = "tiagent-chat-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".md";
+                dialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    ProviderInfo p = CurrentProvider();
+                    string project = _tiaLabel != null ? _tiaLabel.Text : "";
+                    StringBuilder sb = new StringBuilder();
+                    sb.AppendLine("# Conversación de TIAgent AI");
+                    sb.AppendLine();
+                    sb.AppendLine("- Fecha: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                    if (project.Length > 0) sb.AppendLine("- " + project);
+                    if (p != null) sb.AppendLine("- Proveedor: " + p.Label);
+                    if (_modelCombo != null && !string.IsNullOrEmpty(_modelCombo.Text)) sb.AppendLine("- Modelo: " + _modelCombo.Text.Trim());
+                    sb.AppendLine();
+                    sb.AppendLine("```text");
+                    sb.AppendLine(body);
+                    sb.AppendLine("```");
+                    File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(false));
+                    SetStatus("Conversación exportada.");
+                }
+                catch (Exception ex)
+                {
+                    AddInLog.Write("ExportChat error: " + ex);
+                    MessageBox.Show(this, "No se pudo exportar la conversación: " + ex.Message, "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private void FindInChat()
+        {
+            string query = PromptForm.Ask("Buscar en la conversación", "Texto a buscar:", _lastSearch);
+            if (string.IsNullOrEmpty(query)) return;
+            _lastSearch = query;
+            FindNext();
+        }
+
+        private void FindNext()
+        {
+            if (_transcript == null || _transcript.TextLength == 0) return;
+            if (string.IsNullOrEmpty(_lastSearch))
+            {
+                FindInChat();
+                return;
+            }
+            string haystack = _transcript.Text ?? "";
+            int start = _transcript.SelectionStart + _transcript.SelectionLength;
+            if (start >= haystack.Length) start = 0;
+            int index = haystack.IndexOf(_lastSearch, start, StringComparison.OrdinalIgnoreCase);
+            if (index < 0 && start > 0) index = haystack.IndexOf(_lastSearch, 0, StringComparison.OrdinalIgnoreCase);
+            if (index < 0)
+            {
+                MessageBox.Show(this, "No se encontró \"" + _lastSearch + "\" en la conversación.", "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            _transcript.Focus();
+            _transcript.Select(index, _lastSearch.Length);
+            _transcript.ScrollToCaret();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.E)) { ExportChat(); return true; }
+            if (keyData == (Keys.Control | Keys.F)) { FindInChat(); return true; }
+            if (keyData == Keys.F3) { FindNext(); return true; }
+            if (keyData == (Keys.Control | Keys.N)) { Task ignored = ResetChatAsync(); return true; }
+            if (keyData == (Keys.Control | Keys.L)) { if (_input != null) _input.Focus(); return true; }
+            if (keyData == (Keys.Control | Keys.Enter)) { Task ignored = SendAsync(); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         private async Task OpenSettingsAsync()

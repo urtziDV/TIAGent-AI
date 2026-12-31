@@ -1,5 +1,23 @@
 # Changelog / Cambios
 
+## 0.11.0 — 2026-12-31
+
+### Español
+
+- **Historial persistente** por proyecto en `%APPDATA%\TIAgentAI\chats\<proyecto>.json`; el Add-In lo restaura al abrir y el gateway conserva el contexto tras reiniciarse. **Nuevo chat** borra el historial actual.
+- **Mejoras de uso**: menú **Más** con exportar conversación a Markdown (Ctrl+E), buscar (Ctrl+F/F3), plantillas de prompt y atajos; Ctrl+N, Ctrl+L; aviso de tarea al terminar una respuesta.
+- Corregido el envío con proveedores locales: ya no exigen `hasKey` cuando `requiresApiKey` es `false`.
+- Pruebas unitarias: 16/16; integración con 7 escenarios + auditoría + historial.
+- Sigue pendiente la interfaz en inglés, PLCSIM V21, la escritura HMI y la indexación semántica de contexto.
+
+### English
+
+- **Persistent per-project history** in `%APPDATA%\TIAgentAI\chats\<project>.json`; the Add-In restores it on open and the gateway keeps context after restart. **Nuevo chat** clears the current history.
+- **Usage improvements**: **Más** menu with Markdown chat export (Ctrl+E), search (Ctrl+F/F3), prompt templates and shortcuts; Ctrl+N, Ctrl+L; taskbar notification when a response finishes.
+- Fixed sending with local providers: they no longer require `hasKey` when `requiresApiKey` is `false`.
+- Unit tests: 16/16; integration with 7 scenarios + audit + history.
+- English UI, PLCSIM V21, HMI writing and semantic context indexing remain pending.
+
 ## 0.10.0 — 2026-12-31
 
 ### Español

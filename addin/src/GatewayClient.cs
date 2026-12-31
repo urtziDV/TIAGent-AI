@@ -58,6 +58,14 @@ namespace TIAgentAI
             return JsonUtil.ParseObject(body);
         }
 
+        public async Task<Dictionary<string, object>> GetChatHistoryAsync()
+        {
+            HttpResponseMessage resp = await _http.GetAsync("api/chat-history").ConfigureAwait(false);
+            string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) throw new Exception(ErrorMessage(resp, body));
+            return JsonUtil.ParseObject(body);
+        }
+
         public async Task<Dictionary<string, object>> GetAuditLogAsync(int limit)
         {
             HttpResponseMessage resp = await _http.GetAsync("api/audit-log?limit=" + Math.Max(1, Math.Min(500, limit))).ConfigureAwait(false);

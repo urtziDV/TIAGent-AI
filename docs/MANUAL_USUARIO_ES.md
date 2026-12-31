@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.10.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.11.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.10.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.11.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -126,7 +126,7 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
    - **Nuevo chat** y **Configurar claves**;
    - la casilla **Permitir cambios en el proyecto (con confirmación)**;
    - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
-- los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas**, **Git** y **Registro**.
+- los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas**, **Git**, **Registro** y el menú **Más**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
 6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
 
@@ -255,6 +255,19 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - **Registro** muestra las últimas entradas de `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`: inicio de llamada, aprobaciones (permitida/denegada), resultado y checkpoint. Los argumentos se resumen y las claves se enmascaran. El registro es local y no se sube a ningún servidor.
 - El registro incluye las herramientas de solo lectura y las de escritura; sirve para revisar qué hizo el agente y qué aprobó el usuario.
 - La indexación semántica de documentación local y la escritura HMI siguen pendientes.
+
+### 4.10. Historial y mejoras de uso
+
+- **Historial persistente**: el gateway guarda la conversación por proyecto en `%APPDATA%\TIAgentAI\chats\<proyecto>.json` y el Add-In la muestra al abrir la ventana como «Historial anterior». El agente conserva el contexto al reabrir o reiniciar el gateway. **Nuevo chat** borra el historial del proyecto actual.
+- **Más**:
+  - **Exportar conversación…** (Ctrl+E): guarda el transcript en Markdown.
+  - **Buscar en la conversación…** (Ctrl+F) y **F3**: busca el siguiente resultado sin distinguir mayúsculas.
+  - **Plantillas de prompt**: inserta prompts de ejemplo en el cuadro de texto.
+  - **Atajos de teclado**: muestra la lista de atajos.
+- Atajos: Ctrl+Enter envía, Ctrl+N inicia un chat nuevo, Ctrl+L lleva al cuadro de texto, Ctrl+E exporta y Ctrl+F/F3 buscan.
+- Cuando el gateway termina una respuesta y la ventana no tiene el foco, la barra de tareas parpadea (aviso de tarea).
+- El historial es local y contiene conversación y contexto de herramientas; no se sube a ningún servidor. Para compartirlo, expórtalo antes a Markdown.
+- **Pendiente en este bloque**: interfaz en inglés y navegador de varios chats guardados.
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -367,7 +380,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.10.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.11.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

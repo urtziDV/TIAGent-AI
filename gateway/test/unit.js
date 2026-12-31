@@ -206,6 +206,29 @@ test('auditoría: resume, enmascara claves y formatea aprobaciones', () => {
   assert(text.includes('cp1'));
 });
 
+test('historial de chat: guarda, recarga y borra por proyecto', () => {
+  const old = process.env.TIAGENT_AI_CHATS_DIR;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tiagent-chat-store-'));
+  process.env.TIAGENT_AI_CHATS_DIR = dir;
+  const modPath = require.resolve('../lib/chatHistory');
+  delete require.cache[modPath];
+  try {
+    const history = require('../lib/chatHistory');
+    const messages = [{ role: 'user', content: 'hola' }, { role: 'assistant', content: 'respuesta' }];
+    assert.strictEqual(history.save('Proyecto Demo', messages), true);
+    const loaded = history.load('Proyecto Demo');
+    assert.strictEqual(loaded.project, 'Proyecto Demo');
+    assert.deepStrictEqual(loaded.messages, messages);
+    assert.strictEqual(history.load('Otro'), null);
+    history.clear('Proyecto Demo');
+    assert.strictEqual(history.load('Proyecto Demo'), null);
+  } finally {
+    delete require.cache[modPath];
+    if (old === undefined) delete process.env.TIAGENT_AI_CHATS_DIR; else process.env.TIAGENT_AI_CHATS_DIR = old;
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+  }
+});
+
 test('proveedores locales: Ollama y LM Studio no requieren clave', () => {
   assert.strictEqual(configDefaults.providers.ollama.local, true);
   assert.strictEqual(configDefaults.providers.ollama.requiresApiKey, false);

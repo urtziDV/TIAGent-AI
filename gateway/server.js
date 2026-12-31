@@ -15,8 +15,9 @@ const { generateDocumentation } = require('./lib/documentation');
 const { metadata: templateMetadata, buildTemplatePlan, listSoftware } = require('./lib/templates');
 const { gitInfo, exportToGit } = require('./lib/gitExport');
 const auditTrail = require('./lib/auditTrail');
+const chatHistory = require('./lib/chatHistory');
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -63,6 +64,23 @@ const agent = new Agent(tiaClient, config, log, {
 let tiaState = { connected: false, running: false, project: '', count: 0, reason: 'Aún sin comprobar' };
 let tiaCheckedAt = 0;
 let tiaPromise = null;
+let historyProject = '';
+
+function ensureChatHistory(project) {
+  const p = String(project || '');
+  if (!p) return;
+  if (historyProject && historyProject !== p) session.reset();
+  if (historyProject !== p) {
+    const hist = chatHistory.load(p);
+    if (hist) {
+      session.messages = hist.messages;
+      log('Historial restaurado para ' + p + ' (' + hist.messages.length + ' mensajes)');
+    } else {
+      session.messages = [];
+    }
+    historyProject = p;
+  }
+}
 
 async function refreshTiaStatus(force) {
   if (!force && tiaCheckedAt && (Date.now() - tiaCheckedAt) < 4000) return tiaState;
@@ -182,9 +200,19 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/reset') {
     if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o cierra la petición antes de iniciar un chat nuevo.' });
+    const project = tiaState.project || historyProject || '';
     session.reset();
+    if (project) chatHistory.clear(project);
+    historyProject = '';
     log('Chat nuevo');
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (method === 'GET' && pathname === '/api/chat-history') {
+    const st = await refreshTiaStatus(true);
+    if (!st.connected || !st.project) return sendJson(res, 200, { ok: true, project: '', messages: [] });
+    ensureChatHistory(st.project);
+    return sendJson(res, 200, { ok: true, project: st.project, messages: session.messages });
   }
 
   if (method === 'GET' && pathname === '/api/checkpoints') {
@@ -535,7 +563,11 @@ async function handleApi(req, res, url) {
       } else {
         sse({ type: 'status', text: 'TIA Portal conectado' + (st.project ? ' · ' + st.project : '') });
         log('Chat inicio: proveedor=' + providerId + ' modelo=' + model + ' modo=' + (session.allowWrite ? 'write' : 'read') + ' TIA=' + (st.project || 'sin proyecto'));
+        ensureChatHistory(st.project);
         await agent.run(session, { message: message, provider: providerId, model: model }, sse, controller.signal, st);
+        if (st.project) {
+          if (chatHistory.save(st.project, session.messages)) historyProject = st.project;
+        }
         log('Chat fin');
       }
     } catch (e) {
