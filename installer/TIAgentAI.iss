@@ -70,6 +70,7 @@ Source: "..\README_EN.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\MANUAL_USUARIO_ES.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\USER_MANUAL_EN.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\screenshots\*"; DestDir: "{app}\docs\screenshots"; Flags: ignoreversion
+Source: "..\docs\gifs\*"; DestDir: "{app}\docs\gifs"; Flags: ignoreversion
 
 [InstallDelete]
 Type: files; Name: "{userappdata}\Siemens\Automation\Portal V19\UserAddIns\TiaAgente.AddIn.addin"; Check: ShouldInstallV19

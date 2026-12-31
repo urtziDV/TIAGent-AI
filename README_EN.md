@@ -76,6 +76,18 @@ The installer source is under `installer/` (Inno Setup 6.7+, preflight detection
 
 The dedicated icon is shown in the window for all three versions. The context-menu action uses the TIA Portal icon API from V20 onward; on **V19 the menu is text only**. The Add-Ins card shows the active package.
 
+<p align="center">
+  <img src="docs/gifs/tia-streaming.gif" alt="TIAgent AI streaming animation with OpenAI" width="720">
+</p>
+
+<p align="center"><em>Animated demo of the real window with sample text: streaming is flushed in batches and the transcript auto-scrolls without moving the input box. TIA status is real; no model was called and no project was modified. The project name is masked.</em></p>
+
+| Provider settings (OpenAI) | Write approval |
+|---|---|
+| <img src="docs/screenshots/tia-settings.png" alt="OpenAI provider settings" width="300"> | <img src="docs/screenshots/tia-approval.png" alt="Write approval dialog" width="330"> |
+
+The settings dialog lets you change provider, key, URL, models and default model. The approval dialog shows the tool and its arguments before a write; in the screenshot the arguments are sample data and the key is empty.
+
 ## Features
 
 - Native WinForms chat window with **SSE streaming**, batched text flushing and stable auto-scroll.
@@ -261,7 +273,7 @@ TIAGent-AI/
 │  ├─ INFO_AFTER.txt                   Completion text
 │  └─ dist/TIAgentAI-Setup-0.4.1.exe   Installer
 ├─ test/                                Integration launcher and mock config
-├─ docs/                                ES/EN manuals and screenshots
+├─ docs/                                ES/EN manuals, screenshots and GIFs
 ├─ install.ps1
 ├─ LICENSE
 └─ CHANGELOG.md

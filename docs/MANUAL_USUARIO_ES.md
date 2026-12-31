@@ -153,6 +153,10 @@ El gateway busca `apiKey` en el config y, si no existe, la variable indicada en 
 
 OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` y `gpt-4o-mini`. Los modelos de razonamiento que exigen `max_completion_tokens` no están soportados por la configuración actual, que envía `max_tokens`; usa la familia GPT-4.1/4o o adapta el gateway.
 
+<p align="center"><img src="screenshots/tia-settings.png" alt="Configuración del proveedor OpenAI" width="430"></p>
+
+*Configuración del proveedor; en la captura, OpenAI está seleccionado y la clave está vacía.*
+
 ### 4.2. Solo lectura y escritura
 
 - Al abrir el Add-In el modo es **solo lectura**.
@@ -162,6 +166,10 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Las herramientas de lectura se ejecutan sin preguntar.
 - No hay herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, HMI ni release.
 
+<p align="center"><img src="screenshots/tia-approval.png" alt="Diálogo de aprobación de escritura" width="480"></p>
+
+*Diálogo de aprobación: muestra la herramienta y los argumentos. Los argumentos de la captura son de ejemplo.*
+
 ### 4.3. Chat y sesión
 
 - **Nuevo chat** limpia la conversación y el historial del gateway; no cambia el proyecto.
@@ -169,6 +177,10 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - **Listo.** indica que la petición ha terminado.
 - El transcript usa texto coloreado: peticiones, cabeceras `TIAgent AI`, llamadas a herramientas y errores. El texto en streaming se vuelca por lotes para evitar saltos del scroll.
 - Si cierras la ventana durante una petición, el gateway cancela la conexión. Al reabrir el Add-In se crea una ventana nueva; el historial del gateway se conserva hasta que pulses **Nuevo chat**.
+
+<p align="center"><img src="gifs/tia-streaming.gif" alt="Demostración del streaming de TIAgent AI" width="600"></p>
+
+*Demostración animada con texto de ejemplo: el volcado por lotes mantiene el auto-scroll sin mover el cuadro de entrada. El estado de TIA es real; no se llamó a ningún modelo ni se modificó el proyecto.*
 
 ## 5. Configuración y rutas
 

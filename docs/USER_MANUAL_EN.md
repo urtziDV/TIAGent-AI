@@ -153,6 +153,10 @@ The gateway checks `apiKey` in the config and, if absent, the variable in `apiKe
 
 OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini`. Reasoning models that require `max_completion_tokens` are not supported by the current configuration, which sends `max_tokens`; use the GPT-4.1/4o family or adapt the gateway.
 
+<p align="center"><img src="screenshots/tia-settings.png" alt="OpenAI provider settings" width="430"></p>
+
+*Provider settings; in the screenshot, OpenAI is selected and the key is empty.*
+
 ### 4.2. Read-only and write mode
 
 - The Add-In starts in **read-only** mode.
@@ -162,6 +166,10 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - Read tools run without asking.
 - PLC download/online, delete, project open/close/create, hardware, HMI and release tools are excluded.
 
+<p align="center"><img src="screenshots/tia-approval.png" alt="Write approval dialog" width="480"></p>
+
+*Approval dialog: it shows the tool and its arguments. The arguments in the screenshot are sample data.*
+
 ### 4.3. Chat and session
 
 - **Nuevo chat** clears the conversation and the gateway history; it does not change the project.
@@ -169,6 +177,10 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 - **Listo.** means the request has finished.
 - The transcript uses coloured text: requests, `TIAgent AI` headers, tool calls and errors. Streamed text is flushed in batches to keep scrolling stable.
 - If you close the window during a request, the gateway cancels the connection. Reopening the Add-In creates a new window; the gateway history remains until you press **Nuevo chat**.
+
+<p align="center"><img src="gifs/tia-streaming.gif" alt="TIAgent AI streaming demo" width="600"></p>
+
+*Animated demo with sample text: batched flushing keeps auto-scroll stable without moving the input box. TIA status is real; no model was called and no project was modified.*
 
 ## 5. Configuration and paths
 

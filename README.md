@@ -76,6 +76,18 @@ El código del instalador está en `installer/` (Inno Setup 6.7+, detección pre
 
 El icono propio aparece en la ventana en las tres versiones. La acción del menú contextual usa la API de iconos de TIA Portal a partir de V20; en **V19 el menú es solo texto**. La tarjeta Add-Ins muestra el paquete activo.
 
+<p align="center">
+  <img src="docs/gifs/tia-streaming.gif" alt="Animación del streaming de TIAgent AI con OpenAI" width="720">
+</p>
+
+<p align="center"><em>Demostración animada de la ventana real con texto de ejemplo: el streaming se vuelca por lotes y el panel se desplaza automáticamente sin mover el cuadro de entrada. El estado de TIA es real; no se llamó a ningún modelo ni se modificó el proyecto. El nombre del proyecto está enmascarado.</em></p>
+
+| Configuración del proveedor (OpenAI) | Aprobación de escritura |
+|---|---|
+| <img src="docs/screenshots/tia-settings.png" alt="Configuración del proveedor OpenAI" width="300"> | <img src="docs/screenshots/tia-approval.png" alt="Diálogo de aprobación de escritura" width="330"> |
+
+El diálogo de configuración permite cambiar proveedor, clave, URL, modelos y modelo por defecto. El de aprobación muestra la herramienta y sus argumentos antes de ejecutar una escritura; en la captura los argumentos son de ejemplo y la clave está vacía.
+
 ## Características
 
 - Chat en ventana WinForms nativa, con **streaming SSE**, volcado por lotes y auto-scroll estable.
@@ -262,7 +274,7 @@ TIAGent-AI/
 │  ├─ INFO_AFTER.txt                   Texto de finalización
 │  └─ dist/TIAgentAI-Setup-0.4.1.exe   Instalador
 ├─ test/                                Lanzador de integración y configuración mock
-├─ docs/                                  Manuales ES/EN y capturas
+├─ docs/                                  Manuales ES/EN, capturas y GIFs
 ├─ install.ps1
 ├─ LICENSE
 └─ CHANGELOG.md

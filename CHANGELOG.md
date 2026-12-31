@@ -11,6 +11,7 @@
 - Nuevo build del instalador: `installer/build-installer.ps1`, preflight PowerShell y firma opcional con certificado.
 - Paquetes del Add-In, gateway y versión actualizados a 0.4.1. V20 sigue sin paquete precompilado (requiere su SDK).
 - El instalador va sin firmar: Windows SmartScreen puede solicitar confirmación.
+- Nueva galería: capturas de configuración de proveedor y aprobación de escritura, y un GIF de demostración del streaming con auto-scroll.
 
 ### English
 
@@ -21,6 +22,7 @@
 - New installer build: `installer/build-installer.ps1`, PowerShell preflight and optional certificate signing.
 - Add-In packages, gateway and version bumped to 0.4.1. V20 still has no prebuilt package (SDK required).
 - The installer is unsigned: Windows SmartScreen may ask for confirmation.
+- New gallery: provider-settings and write-approval screenshots, plus a streaming demo GIF with auto-scroll.
 
 ## 0.4.0 — 2026-12-31
 
