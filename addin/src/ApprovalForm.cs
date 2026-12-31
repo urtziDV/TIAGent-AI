@@ -42,7 +42,7 @@ namespace TIAgentAI
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            BackColor = Color.FromArgb(243, 244, 246);
+            BackColor = Color.FromArgb(244, 246, 250);
             ForeColor = Color.FromArgb(15, 23, 42);
             Font = new Font("Segoe UI", 9.75f);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -74,7 +74,7 @@ namespace TIAgentAI
                 : UiText.T(introText);
             warning.AutoSize = true;
             warning.MaximumSize = new Size(700, 0);
-            warning.ForeColor = Color.FromArgb(71, 85, 105);
+            warning.ForeColor = Color.FromArgb(100, 116, 139);
             warning.Margin = new Padding(0, 0, 0, 10);
             root.Controls.Add(warning, 0, 1);
 
@@ -82,7 +82,7 @@ namespace TIAgentAI
             toolLabel.Text = UiText.T("Herramienta: ") + toolName;
             toolLabel.Font = new Font("Consolas", 10f, FontStyle.Bold);
             toolLabel.AutoSize = true;
-            toolLabel.ForeColor = Color.FromArgb(0, 87, 163);
+            toolLabel.ForeColor = Color.FromArgb(37, 99, 235);
             toolLabel.Margin = new Padding(0, 0, 0, 10);
             root.Controls.Add(toolLabel, 0, 2);
 
@@ -146,20 +146,21 @@ namespace TIAgentAI
             buttons.BackColor = BackColor;
             buttons.Margin = new Padding(0);
 
-            Button allow = new Button();
+            Button allow = new ModernButton();
             allow.Text = "Permitir";
             allow.Width = 100;
             allow.Height = 32;
             allow.DialogResult = DialogResult.OK;
             allow.FlatStyle = FlatStyle.Flat;
             allow.FlatAppearance.BorderSize = 0;
-            allow.BackColor = Color.FromArgb(0, 120, 212);
+            allow.BackColor = Color.FromArgb(37, 99, 235);
             allow.ForeColor = Color.White;
             allow.Font = new Font("Segoe UI", 9.75f, FontStyle.Bold);
             allow.Margin = new Padding(6, 0, 0, 0);
             buttons.Controls.Add(allow);
+            FluentUi.Primary(allow);
 
-            Button deny = new Button();
+            Button deny = new ModernButton();
             deny.Text = "Denegar";
             deny.Width = 100;
             deny.Height = 32;
@@ -167,11 +168,12 @@ namespace TIAgentAI
             deny.FlatStyle = FlatStyle.Flat;
             deny.FlatAppearance.BorderSize = 1;
             deny.FlatAppearance.BorderColor = Color.FromArgb(220, 38, 38);
-            deny.BackColor = Color.FromArgb(254, 242, 242);
-            deny.ForeColor = Color.FromArgb(185, 28, 28);
+            deny.BackColor = Color.FromArgb(254, 226, 226);
+            deny.ForeColor = Color.FromArgb(220, 38, 38);
             deny.Font = new Font("Segoe UI", 9.75f);
             deny.Margin = new Padding(6, 0, 0, 0);
             buttons.Controls.Add(deny);
+            FluentUi.Danger(deny);
 
             root.Controls.Add(buttons, 0, 5);
             Controls.Add(root);

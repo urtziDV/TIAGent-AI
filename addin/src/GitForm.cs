@@ -37,7 +37,7 @@ namespace TIAgentAI
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            BackColor = Color.FromArgb(243, 244, 246);
+            BackColor = Color.FromArgb(244, 246, 250);
             ForeColor = Color.FromArgb(15, 23, 42);
             Font = new Font("Segoe UI", 9.75f);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -84,7 +84,7 @@ namespace TIAgentAI
             _repoBox = new TextBox();
             _repoBox.Width = 420;
             repoRow.Controls.Add(_repoBox);
-            Button browse = new Button();
+            Button browse = new ModernButton();
             browse.Text = "Examinar…";
             browse.Width = 100;
             browse.Height = 27;
@@ -99,6 +99,7 @@ namespace TIAgentAI
                 }
             };
             repoRow.Controls.Add(browse);
+            FluentUi.Secondary(browse);
             root.Controls.Add(repoRow, 1, 1);
 
             Label subLabel = new Label();
@@ -116,7 +117,7 @@ namespace TIAgentAI
             note.Text = "Se exportan bloques, tipos y tablas de etiquetas a <repositorio>/<subcarpeta>/<proyecto>/<PLC>. Nunca se hace push. La carpeta exportada se reemplaza en cada exportación.";
             note.AutoSize = true;
             note.MaximumSize = new Size(690, 0);
-            note.ForeColor = Color.FromArgb(71, 85, 105);
+            note.ForeColor = Color.FromArgb(100, 116, 139);
             note.Margin = new Padding(0, 12, 0, 8);
             root.Controls.Add(note, 0, 3);
             root.SetColumnSpan(note, 2);
@@ -150,7 +151,7 @@ namespace TIAgentAI
             _statusLabel = new Label();
             _statusLabel.Text = UiText.T("Cargando información de Git…");
             _statusLabel.AutoSize = true;
-            _statusLabel.ForeColor = Color.FromArgb(71, 85, 105);
+            _statusLabel.ForeColor = Color.FromArgb(100, 116, 139);
             _statusLabel.Margin = new Padding(0, 8, 0, 8);
             root.Controls.Add(_statusLabel, 0, 7);
             root.SetColumnSpan(_statusLabel, 2);
@@ -162,19 +163,21 @@ namespace TIAgentAI
             buttons.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             buttons.BackColor = BackColor;
             buttons.Margin = new Padding(0);
-            _exportButton = new Button();
+            _exportButton = new ModernButton();
             _exportButton.Text = "Exportar";
             _exportButton.Width = 120;
             _exportButton.Height = 34;
             _exportButton.Enabled = false;
             _exportButton.Click += async delegate { await ExportAsync(); };
             buttons.Controls.Add(_exportButton);
-            _cancelButton = new Button();
+            FluentUi.Primary(_exportButton);
+            _cancelButton = new ModernButton();
             _cancelButton.Text = "Cerrar";
             _cancelButton.Width = 90;
             _cancelButton.Height = 34;
             _cancelButton.DialogResult = DialogResult.Cancel;
             buttons.Controls.Add(_cancelButton);
+            FluentUi.Secondary(_cancelButton);
             root.Controls.Add(buttons, 0, 8);
             root.SetColumnSpan(buttons, 2);
             Controls.Add(root);

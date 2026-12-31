@@ -18,7 +18,7 @@ namespace TIAgentAI
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
-            BackColor = Color.FromArgb(243, 244, 246);
+            BackColor = Color.FromArgb(244, 246, 250);
             Font = new Font("Segoe UI", 9.75f);
 
             Label label = new Label();
@@ -34,19 +34,21 @@ namespace TIAgentAI
             _value.Size = new Size(420, 26);
             Controls.Add(_value);
 
-            Button ok = new Button();
+            Button ok = new ModernButton();
             ok.Text = "Aceptar";
             ok.Location = new Point(246, 92);
             ok.Size = new Size(90, 30);
             ok.DialogResult = DialogResult.OK;
             Controls.Add(ok);
+            FluentUi.Primary(ok);
 
-            Button cancel = new Button();
+            Button cancel = new ModernButton();
             cancel.Text = "Cancelar";
             cancel.Location = new Point(346, 92);
             cancel.Size = new Size(90, 30);
             cancel.DialogResult = DialogResult.Cancel;
             Controls.Add(cancel);
+            FluentUi.Secondary(cancel);
 
             AcceptButton = ok;
             CancelButton = cancel;

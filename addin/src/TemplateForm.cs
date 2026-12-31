@@ -45,7 +45,7 @@ namespace TIAgentAI
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            BackColor = Color.FromArgb(243, 244, 246);
+            BackColor = Color.FromArgb(244, 246, 250);
             ForeColor = Color.FromArgb(15, 23, 42);
             Font = new Font("Segoe UI", 9.75f);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -104,7 +104,7 @@ namespace TIAgentAI
             _descriptionLabel.Text = "";
             _descriptionLabel.AutoSize = true;
             _descriptionLabel.MaximumSize = new Size(700, 0);
-            _descriptionLabel.ForeColor = Color.FromArgb(71, 85, 105);
+            _descriptionLabel.ForeColor = Color.FromArgb(100, 116, 139);
             _descriptionLabel.Margin = new Padding(0, 0, 0, 8);
             root.Controls.Add(_descriptionLabel, 0, 1);
 
@@ -128,7 +128,7 @@ namespace TIAgentAI
             _statusLabel = new Label();
             _statusLabel.Text = "Cargando plantillas…";
             _statusLabel.AutoSize = true;
-            _statusLabel.ForeColor = Color.FromArgb(71, 85, 105);
+            _statusLabel.ForeColor = Color.FromArgb(100, 116, 139);
             _statusLabel.Margin = new Padding(0, 8, 0, 8);
             root.Controls.Add(_statusLabel, 0, 3);
 
@@ -140,20 +140,22 @@ namespace TIAgentAI
             buttons.BackColor = BackColor;
             buttons.Margin = new Padding(0);
 
-            _applyButton = new Button();
+            _applyButton = new ModernButton();
             _applyButton.Text = "Previsualizar y aplicar…";
             _applyButton.Width = 190;
             _applyButton.Height = 34;
             _applyButton.Enabled = false;
             _applyButton.Click += async delegate { await ApplyAsync(); };
             buttons.Controls.Add(_applyButton);
+            FluentUi.Primary(_applyButton);
 
-            _cancelButton = new Button();
+            _cancelButton = new ModernButton();
             _cancelButton.Text = "Cerrar";
             _cancelButton.Width = 90;
             _cancelButton.Height = 34;
             _cancelButton.DialogResult = DialogResult.Cancel;
             buttons.Controls.Add(_cancelButton);
+            FluentUi.Secondary(_cancelButton);
 
             root.Controls.Add(buttons, 0, 4);
             Controls.Add(root);

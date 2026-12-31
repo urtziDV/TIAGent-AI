@@ -255,6 +255,21 @@ namespace TIAgentAI
             d["TIAgent AI · Plantillas"] = "TIAgent AI · Templates";
             d["Texto a buscar:"] = "Search text:";
             d["Buscar"] = "Search";
+            d["HERRAMIENTAS"] = "TOOLS";
+            d["Escribe una instrucción…  (Ctrl+Enter)"] = "Type an instruction…  (Ctrl+Enter)";
+            d["Actualizar"] = "Refresh";
+            d["¿En qué puedo ayudarte?"] = "How can I help?";
+            d["Pregúntame por el proyecto abierto de TIA Portal."] = "Ask me about the open TIA Portal project.";
+            d["Resumir proyecto"] = "Summarize project";
+            d["Auditar"] = "Audit";
+            d["Documentar"] = "Document";
+            d["Resume el proyecto abierto: estructura, bloques principales y riesgos."] = "Summarize the open project: structure, main blocks and risks.";
+            d["Audita el proyecto abierto y dime los riesgos principales."] = "Audit the open project and tell me the main risks.";
+            d["Documenta el proyecto abierto: estructura, bloques, tags y alarmas."] = "Document the open project: structure, blocks, tags and alarms.";
+            d["Ctrl+Enter para enviar"] = "Ctrl+Enter to send";
+            d["Permitir cambios (con confirmación)"] = "Allow changes (with confirmation)";
+            d["Los cambios en el proyecto piden confirmación."] = "Project changes ask for confirmation.";
+            d["TIA Portal no está abierto"] = "TIA Portal is not open";
             return d;
         }
 

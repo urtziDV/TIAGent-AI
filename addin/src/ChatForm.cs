@@ -33,6 +33,10 @@ namespace TIAgentAI
         private System.Windows.Forms.Timer _textFlushTimer;
         private bool _closing;
         private bool _tiaConnected;
+        private bool _tiaStateKnown;
+        private bool _tiaRunning;
+        private string _tiaProject = "";
+        private string _tiaReason = "";
         private bool _historyLoaded;
         private string _initialPrompt;
         private bool _initialAutoSend;
@@ -64,18 +68,25 @@ namespace TIAgentAI
         private Font _baseFont;
         private Font _boldFont;
         private Font _monoFont;
+        private Font _smallFont;
+        private Font _captionFont;
+        private Font _titleFont;
+        private Font _welcomeFont;
+        private Label _inputPlaceholder;
+        private Panel _welcomePanel;
+        private ToolTip _toolTip;
 
-        private readonly Color _bg = Color.FromArgb(243, 244, 246);
+        private readonly Color _bg = Color.FromArgb(244, 246, 250);
         private readonly Color _panel = Color.White;
         private readonly Color _inputBg = Color.White;
         private readonly Color _textColor = Color.FromArgb(15, 23, 42);
         private readonly Color _muted = Color.FromArgb(71, 85, 105);
-        private readonly Color _roleColor = Color.FromArgb(0, 87, 163);
-        private readonly Color _accent = Color.FromArgb(0, 120, 212);
+        private readonly Color _roleColor = Color.FromArgb(37, 99, 235);
+        private readonly Color _accent = Color.FromArgb(37, 99, 235);
         private readonly Color _accentText = Color.White;
         private readonly Color _okColor = Color.FromArgb(21, 128, 61);
-        private readonly Color _errColor = Color.FromArgb(185, 28, 28);
-        private readonly Color _borderColor = Color.FromArgb(203, 213, 225);
+        private readonly Color _errColor = Color.FromArgb(220, 38, 38);
+        private readonly Color _borderColor = Color.FromArgb(226, 232, 240);
 
         public static void ShowSingleton()
         {
@@ -172,17 +183,24 @@ namespace TIAgentAI
             AddInLog.Write("ChatForm constructor start");
             _bootstrap = AddInBootstrap.Load();
             _gateway = new GatewayClient(_bootstrap.GatewayUrl);
-            _baseFont = new Font("Segoe UI", 9.75f);
-            _boldFont = new Font("Segoe UI", 9.75f, FontStyle.Bold);
-            _monoFont = new Font("Consolas", 9f);
+            string uiFamily = PickFont("Segoe UI Variable Text", "Segoe UI");
+            string displayFamily = PickFont("Segoe UI Variable Display", "Segoe UI");
+            string monoFamily = PickFont("Cascadia Mono", "Consolas");
+            _baseFont = new Font(uiFamily, 10f);
+            _boldFont = new Font(uiFamily, 10f, FontStyle.Bold);
+            _monoFont = new Font(monoFamily, 9.5f);
+            _smallFont = new Font(uiFamily, 8.75f);
+            _captionFont = new Font(uiFamily, 7.5f, FontStyle.Bold);
+            _titleFont = new Font(displayFamily, 15f, FontStyle.Bold);
+            _welcomeFont = new Font(displayFamily, 22f, FontStyle.Bold);
 
-            Text = "TIAgent AI · Agente IA para TIA Portal";
+            Text = "TIAgent AI";
             BackColor = _bg;
             ForeColor = _textColor;
             Font = _baseFont;
-            Width = 1000;
-            Height = 720;
-            MinimumSize = new Size(900, 600);
+            Width = 1240;
+            Height = 740;
+            MinimumSize = new Size(1120, 660);
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.Dpi;
             DoubleBuffered = true;
@@ -228,31 +246,67 @@ namespace TIAgentAI
             AddInLog.Write("ChatForm creado. Gateway=" + _bootstrap.GatewayUrl + " dir=" + _bootstrap.GatewayDir);
         }
 
+        private static string PickFont(string preferred, string fallback)
+        {
+            try
+            {
+                using (Font f = new Font(preferred, 10f))
+                {
+                    if (string.Equals(f.Name, preferred, StringComparison.OrdinalIgnoreCase)) return preferred;
+                }
+            }
+            catch { }
+            return fallback;
+        }
+
         private void BuildUi()
         {
             TableLayoutPanel root = new TableLayoutPanel();
             root.Dock = DockStyle.Fill;
-            root.ColumnCount = 1;
-            root.RowCount = 3;
+            root.ColumnCount = 2;
+            root.RowCount = 1;
             root.BackColor = _bg;
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 256f));
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 116f));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 96f));
             root.SuspendLayout();
             Controls.Add(root);
 
-            // ---- Cabecera ----
-            Panel header = new Panel();
-            header.Dock = DockStyle.Fill;
-            header.BackColor = _panel;
-            root.Controls.Add(header, 0, 0);
+            // ---- Barra lateral ----
+            Panel sidebar = new Panel();
+            sidebar.Dock = DockStyle.Fill;
+            sidebar.BackColor = FluentPalette.Sidebar;
+            root.Controls.Add(sidebar, 0, 0);
+
+            TableLayoutPanel side = new TableLayoutPanel();
+            side.Dock = DockStyle.Fill;
+            side.ColumnCount = 1;
+            side.RowCount = 5;
+            side.BackColor = FluentPalette.Sidebar;
+            side.Padding = new Padding(14, 16, 14, 12);
+            side.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute, 70f));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute, 28f));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute, 50f));
+            side.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute, 118f));
+            sidebar.Controls.Add(side);
+
+            TableLayoutPanel brand = new TableLayoutPanel();
+            brand.Dock = DockStyle.Fill;
+            brand.BackColor = FluentPalette.Sidebar;
+            brand.ColumnCount = 2;
+            brand.RowCount = 2;
+            brand.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46f));
+            brand.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            brand.RowStyles.Add(new RowStyle(SizeType.Percent, 58f));
+            brand.RowStyles.Add(new RowStyle(SizeType.Percent, 42f));
 
             PictureBox logo = new PictureBox();
-            logo.Size = new Size(34, 34);
-            logo.Location = new Point(10, 10);
+            logo.Dock = DockStyle.Fill;
+            logo.Margin = new Padding(0, 4, 8, 4);
             logo.SizeMode = PictureBoxSizeMode.Zoom;
-            logo.BackColor = _panel;
+            logo.BackColor = FluentPalette.Sidebar;
             try
             {
                 using (Stream s = typeof(ChatForm).Assembly.GetManifestResourceStream("TIAgentAI.icon.png"))
@@ -261,141 +315,265 @@ namespace TIAgentAI
                 }
             }
             catch { }
-            header.Controls.Add(logo);
+            brand.Controls.Add(logo, 0, 0);
+            brand.SetRowSpan(logo, 2);
 
-            Label title = new Label();
-            title.Text = "TIAgent AI";
-            title.Font = new Font("Segoe UI", 13f, FontStyle.Bold);
-            title.ForeColor = _textColor;
-            title.BackColor = _panel;
-            title.AutoSize = true;
-            title.Location = new Point(52, 10);
-            header.Controls.Add(title);
+            Label brandTitle = new Label();
+            brandTitle.Text = "TIAgent AI";
+            brandTitle.Font = _titleFont;
+            brandTitle.ForeColor = Color.White;
+            brandTitle.BackColor = FluentPalette.Sidebar;
+            brandTitle.AutoSize = true;
+            brandTitle.Margin = new Padding(0, 2, 0, 0);
+            brandTitle.UseMnemonic = false;
+            brand.Controls.Add(brandTitle, 1, 0);
 
-            Label subtitle = new Label();
-            subtitle.Text = "Agente IA para TIA Portal";
-            subtitle.Font = new Font("Segoe UI", 8.25f);
-            subtitle.ForeColor = _muted;
-            subtitle.BackColor = _panel;
-            subtitle.AutoSize = true;
-            subtitle.Location = new Point(54, 36);
-            header.Controls.Add(subtitle);
+            Label brandSubtitle = new Label();
+            brandSubtitle.Text = "Agente IA para TIA Portal";
+            brandSubtitle.Font = _smallFont;
+            brandSubtitle.ForeColor = FluentPalette.SidebarMuted;
+            brandSubtitle.BackColor = FluentPalette.Sidebar;
+            brandSubtitle.AutoSize = true;
+            brandSubtitle.Margin = new Padding(0, 0, 0, 0);
+            brandSubtitle.UseMnemonic = false;
+            brand.Controls.Add(brandSubtitle, 1, 1);
+            side.Controls.Add(brand, 0, 0);
 
-            Label providerLabel = MakeHeaderLabel("Proveedor", 168, 14);
-            header.Controls.Add(providerLabel);
+            Label section = new Label();
+            section.Text = "HERRAMIENTAS";
+            section.Font = _captionFont;
+            section.ForeColor = FluentPalette.SidebarMuted;
+            section.BackColor = FluentPalette.Sidebar;
+            section.AutoSize = true;
+            section.Margin = new Padding(6, 10, 0, 0);
+            section.UseMnemonic = false;
+            side.Controls.Add(section, 0, 1);
+
+            _newChatButton = MakeSidebarButton("Nuevo chat", "\uE710", true);
+            _newChatButton.Dock = DockStyle.Fill;
+            _newChatButton.Margin = new Padding(0, 4, 0, 6);
+            _newChatButton.Click += async delegate { await ResetChatAsync(); };
+            side.Controls.Add(_newChatButton, 0, 2);
+
+            FlowLayoutPanel nav = new FlowLayoutPanel();
+            nav.Dock = DockStyle.Fill;
+            nav.FlowDirection = FlowDirection.TopDown;
+            nav.WrapContents = false;
+            nav.BackColor = FluentPalette.Sidebar;
+            nav.Padding = new Padding(0);
+            nav.AutoScroll = false;
+
+            _auditButton = MakeSidebarButton("Auditoría", "\uE9D9", false);
+            _auditButton.Click += async delegate { await AuditAsync(); };
+            nav.Controls.Add(_auditButton);
+
+            _documentButton = MakeSidebarButton("Documentar", "\uE8A5", false);
+            _documentButton.Click += async delegate { await DocumentAsync(); };
+            nav.Controls.Add(_documentButton);
+
+            _templateButton = MakeSidebarButton("Plantillas", "\uE8F1", false);
+            _templateButton.Click += async delegate { await OpenTemplatesAsync(); };
+            nav.Controls.Add(_templateButton);
+
+            _gitButton = MakeSidebarButton("Git", "\uE943", false);
+            _gitButton.Click += async delegate { await OpenGitAsync(); };
+            nav.Controls.Add(_gitButton);
+
+            _auditLogButton = MakeSidebarButton("Registro", "\uE81C", false);
+            _auditLogButton.Click += async delegate { await OpenAuditLogAsync(); };
+            nav.Controls.Add(_auditLogButton);
+
+            _rollbackButton = MakeSidebarButton("Deshacer último cambio", "\uE7A7", false);
+            _rollbackButton.Click += async delegate { await RollbackLatestAsync(); };
+            nav.Controls.Add(_rollbackButton);
+            side.Controls.Add(nav, 0, 3);
+
+            FlowLayoutPanel bottom = new FlowLayoutPanel();
+            bottom.Dock = DockStyle.Fill;
+            bottom.FlowDirection = FlowDirection.TopDown;
+            bottom.WrapContents = false;
+            bottom.BackColor = FluentPalette.Sidebar;
+            bottom.Padding = new Padding(0);
+            bottom.AutoScroll = false;
+
+            _settingsButton = MakeSidebarButton("Configurar claves", "\uE713", false);
+            _settingsButton.Click += async delegate { await OpenSettingsAsync(); };
+            bottom.Controls.Add(_settingsButton);
+
+            _moreButton = MakeSidebarButton("Más", "\uE712", false);
+            _moreButton.Click += delegate { ShowMoreMenu(); };
+            bottom.Controls.Add(_moreButton);
+
+            Label version = new Label();
+            version.Text = "v" + TiaBuildInfo.ProductVersion;
+            version.Font = _smallFont;
+            version.ForeColor = FluentPalette.SidebarMuted;
+            version.BackColor = FluentPalette.Sidebar;
+            version.AutoSize = true;
+            version.Margin = new Padding(6, 5, 0, 0);
+            version.UseMnemonic = false;
+            bottom.Controls.Add(version);
+            side.Controls.Add(bottom, 0, 4);
+            BuildMoreMenu();
+
+            // ---- Área principal ----
+            TableLayoutPanel main = new TableLayoutPanel();
+            main.Dock = DockStyle.Fill;
+            main.ColumnCount = 1;
+            main.RowCount = 3;
+            main.BackColor = _bg;
+            main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            main.RowStyles.Add(new RowStyle(SizeType.Absolute, 100f));
+            main.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            main.RowStyles.Add(new RowStyle(SizeType.Absolute, 104f));
+            root.Controls.Add(main, 1, 0);
+
+            // ---- Topbar ----
+            TableLayoutPanel topbar = new TableLayoutPanel();
+            topbar.Dock = DockStyle.Fill;
+            topbar.ColumnCount = 1;
+            topbar.RowCount = 2;
+            topbar.BackColor = _panel;
+            topbar.Padding = new Padding(0);
+            topbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            topbar.RowStyles.Add(new RowStyle(SizeType.Absolute, 54f));
+            topbar.RowStyles.Add(new RowStyle(SizeType.Absolute, 46f));
+            topbar.Paint += delegate(object s, PaintEventArgs e)
+            {
+                using (Pen pen = new Pen(FluentPalette.Border, 1f))
+                    e.Graphics.DrawLine(pen, 0, topbar.Height - 1, topbar.Width, topbar.Height - 1);
+            };
+            main.Controls.Add(topbar, 0, 0);
+
+            TableLayoutPanel selectors = new TableLayoutPanel();
+            selectors.Dock = DockStyle.Fill;
+            selectors.BackColor = _panel;
+            selectors.ColumnCount = 3;
+            selectors.RowCount = 2;
+            selectors.Padding = new Padding(20, 8, 20, 0);
+            selectors.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34f));
+            selectors.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66f));
+            selectors.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46f));
+            selectors.RowStyles.Add(new RowStyle(SizeType.Absolute, 18f));
+            selectors.RowStyles.Add(new RowStyle(SizeType.Absolute, 30f));
+            topbar.Controls.Add(selectors, 0, 0);
+
+            Label providerLabel = new Label();
+            providerLabel.Text = "Proveedor";
+            providerLabel.Font = _smallFont;
+            providerLabel.ForeColor = _muted;
+            providerLabel.BackColor = _panel;
+            providerLabel.AutoSize = true;
+            providerLabel.Margin = new Padding(0, 0, 0, 0);
+            providerLabel.UseMnemonic = false;
+            selectors.Controls.Add(providerLabel, 0, 0);
 
             _providerCombo = new ComboBox();
             _providerCombo.DropDownStyle = ComboBoxStyle.DropDownList;
-            _providerCombo.Width = 125;
-            _providerCombo.Location = new Point(232, 10);
             _providerCombo.DisplayMember = "Label";
             _providerCombo.ValueMember = "Id";
+            _providerCombo.Dock = DockStyle.Fill;
+            _providerCombo.Margin = new Padding(0, 0, 16, 0);
             _providerCombo.BackColor = _inputBg;
             _providerCombo.ForeColor = _textColor;
             _providerCombo.FlatStyle = FlatStyle.Flat;
+            _providerCombo.Font = _baseFont;
             _providerCombo.SelectedIndexChanged += ProviderCombo_SelectedIndexChanged;
-            header.Controls.Add(_providerCombo);
+            selectors.Controls.Add(_providerCombo, 0, 1);
 
-            Label modelLabel = MakeHeaderLabel("Modelo", 370, 14);
-            header.Controls.Add(modelLabel);
+            Label modelLabel = new Label();
+            modelLabel.Text = "Modelo";
+            modelLabel.Font = _smallFont;
+            modelLabel.ForeColor = _muted;
+            modelLabel.BackColor = _panel;
+            modelLabel.AutoSize = true;
+            modelLabel.Margin = new Padding(0, 0, 0, 0);
+            modelLabel.UseMnemonic = false;
+            selectors.Controls.Add(modelLabel, 1, 0);
 
             _modelCombo = new ComboBox();
             _modelCombo.DropDownStyle = ComboBoxStyle.DropDown;
-            _modelCombo.Width = 180;
-            _modelCombo.Location = new Point(420, 10);
+            _modelCombo.Dock = DockStyle.Fill;
+            _modelCombo.Margin = new Padding(0, 0, 12, 0);
             _modelCombo.BackColor = _inputBg;
             _modelCombo.ForeColor = _textColor;
             _modelCombo.FlatStyle = FlatStyle.Flat;
-            header.Controls.Add(_modelCombo);
+            _modelCombo.Font = _baseFont;
+            selectors.Controls.Add(_modelCombo, 1, 1);
 
-            _newChatButton = MakeButton("Nuevo chat", 86);
-            _newChatButton.Location = new Point(610, 8);
-            _newChatButton.Click += async delegate { await ResetChatAsync(); };
-            header.Controls.Add(_newChatButton);
-
-            _settingsButton = MakeButton("Configurar claves", 132);
-            _settingsButton.Location = new Point(700, 8);
-            _settingsButton.Click += async delegate { await OpenSettingsAsync(); };
-            header.Controls.Add(_settingsButton);
-
-            _refreshButton = MakeButton("↻", 32);
-            _refreshButton.Location = new Point(836, 8);
+            _refreshButton = MakeIconButton("\uE72C");
+            _refreshButton.Dock = DockStyle.Fill;
+            _refreshButton.Margin = new Padding(4, 0, 0, 2);
             _refreshButton.Click += async delegate { await RefreshAsync(); };
-            header.Controls.Add(_refreshButton);
+            selectors.Controls.Add(_refreshButton, 2, 1);
 
-            _rollbackButton = MakeButton("Deshacer último cambio", 210);
-            _rollbackButton.Location = new Point(12, 84);
-            _rollbackButton.Click += async delegate { await RollbackLatestAsync(); };
-            header.Controls.Add(_rollbackButton);
+            TableLayoutPanel stateRow = new TableLayoutPanel();
+            stateRow.Dock = DockStyle.Fill;
+            stateRow.BackColor = _panel;
+            stateRow.ColumnCount = 3;
+            stateRow.RowCount = 1;
+            stateRow.Padding = new Padding(20, 4, 20, 6);
+            stateRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            stateRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 280f));
+            stateRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230f));
+            topbar.Controls.Add(stateRow, 0, 1);
 
-            _auditButton = MakeButton("Auditoría", 100);
-            _auditButton.Location = new Point(230, 84);
-            _auditButton.Click += async delegate { await AuditAsync(); };
-            header.Controls.Add(_auditButton);
-
-            _documentButton = MakeButton("Documentar", 100);
-            _documentButton.Location = new Point(340, 84);
-            _documentButton.Click += async delegate { await DocumentAsync(); };
-            header.Controls.Add(_documentButton);
-
-            _templateButton = MakeButton("Plantillas", 100);
-            _templateButton.Location = new Point(450, 84);
-            _templateButton.Click += async delegate { await OpenTemplatesAsync(); };
-            header.Controls.Add(_templateButton);
-
-            _gitButton = MakeButton("Git", 80);
-            _gitButton.Location = new Point(560, 84);
-            _gitButton.Click += async delegate { await OpenGitAsync(); };
-            header.Controls.Add(_gitButton);
-
-            _auditLogButton = MakeButton("Registro", 90);
-            _auditLogButton.Location = new Point(650, 84);
-            _auditLogButton.Click += async delegate { await OpenAuditLogAsync(); };
-            header.Controls.Add(_auditLogButton);
-
-            _moreButton = MakeButton("Más", 80);
-            _moreButton.Location = new Point(750, 84);
-            _moreButton.Click += delegate { ShowMoreMenu(); };
-            header.Controls.Add(_moreButton);
-            BuildMoreMenu();
-
-            _allowWriteCheck = new CheckBox();
-            _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
-            _allowWriteCheck.AutoSize = false;
-            _allowWriteCheck.Size = new Size(350, 20);
-            _allowWriteCheck.Location = new Point(12, 56);
-            _allowWriteCheck.ForeColor = _textColor;
+            _allowWriteCheck = new ModernCheckBox();
+            _allowWriteCheck.Text = "Permitir cambios (con confirmación)";
+            _allowWriteCheck.Dock = DockStyle.Fill;
+            _allowWriteCheck.Margin = new Padding(0, 2, 8, 2);
+            _allowWriteCheck.Font = _smallFont;
             _allowWriteCheck.BackColor = _panel;
             _allowWriteCheck.CheckedChanged += AllowWrite_CheckedChanged;
-            header.Controls.Add(_allowWriteCheck);
+            stateRow.Controls.Add(_allowWriteCheck, 0, 0);
 
-            _tiaLabel = new Label();
-            _tiaLabel.AutoSize = false;
-            _tiaLabel.Size = new Size(230, 20);
-            _tiaLabel.Location = new Point(380, 57);
-            _tiaLabel.AutoEllipsis = true;
-            _tiaLabel.TextAlign = ContentAlignment.MiddleLeft;
-            _tiaLabel.ForeColor = _muted;
-            _tiaLabel.BackColor = _panel;
-            _tiaLabel.Text = "TIA: comprobando…";
-            header.Controls.Add(_tiaLabel);
+            PillLabel tiaPill = new PillLabel();
+            tiaPill.PillColor = FluentPalette.SurfaceMuted;
+            tiaPill.Dock = DockStyle.Fill;
+            tiaPill.Margin = new Padding(6, 3, 8, 3);
+            tiaPill.Font = _smallFont;
+            tiaPill.ForeColor = _muted;
+            tiaPill.Text = "TIA: comprobando…";
+            tiaPill.TextAlign = ContentAlignment.MiddleLeft;
+            tiaPill.AutoEllipsis = true;
+            _tiaLabel = tiaPill;
+            stateRow.Controls.Add(_tiaLabel, 1, 0);
 
             _statusLabel = new Label();
-            _statusLabel.AutoSize = false;
-            _statusLabel.Size = new Size(260, 20);
-            _statusLabel.Location = new Point(620, 57);
+            _statusLabel.Dock = DockStyle.Fill;
             _statusLabel.AutoEllipsis = true;
             _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
             _statusLabel.ForeColor = _muted;
             _statusLabel.BackColor = _panel;
+            _statusLabel.Font = _smallFont;
             _statusLabel.Text = "Iniciando…";
-            header.Controls.Add(_statusLabel);
+            _statusLabel.Margin = new Padding(0);
+            _statusLabel.UseMnemonic = false;
+            stateRow.Controls.Add(_statusLabel, 2, 0);
+            _toolTip = new ToolTip();
+            _toolTip.SetToolTip(_tiaLabel, "TIA");
+            _toolTip.SetToolTip(_allowWriteCheck, UiText.T("Los cambios en el proyecto piden confirmación."));
 
-            // ---- Conversación ----
+            // ---- Tarjeta de conversación ----
+            Panel chatWrap = new Panel();
+            chatWrap.Dock = DockStyle.Fill;
+            chatWrap.BackColor = _bg;
+            chatWrap.Padding = new Padding(20, 12, 20, 8);
+            main.Controls.Add(chatWrap, 0, 1);
+
+            RoundedPanel chatCard = new RoundedPanel();
+            chatCard.Dock = DockStyle.Fill;
+            chatCard.FillColor = Color.White;
+            chatCard.BorderColor = FluentPalette.Border;
+            chatCard.BorderWidth = 1;
+            chatCard.CornerRadius = 16;
+            chatCard.Padding = new Padding(14, 10, 14, 10);
+            chatWrap.Controls.Add(chatCard);
+
             _transcript = new RichTextBox();
             _transcript.Dock = DockStyle.Fill;
             _transcript.ReadOnly = true;
-            _transcript.BorderStyle = BorderStyle.FixedSingle;
+            _transcript.BorderStyle = BorderStyle.None;
             _transcript.BackColor = Color.White;
             _transcript.ForeColor = _textColor;
             _transcript.Font = _baseFont;
@@ -403,48 +581,166 @@ namespace TIAgentAI
             _transcript.WordWrap = true;
             _transcript.HideSelection = false;
             _transcript.ScrollBars = RichTextBoxScrollBars.Vertical;
-            _transcript.Margin = new Padding(10, 8, 10, 8);
             _transcript.ShortcutsEnabled = true;
-            root.Controls.Add(_transcript, 0, 1);
+            _transcript.Margin = new Padding(0);
+            chatCard.Controls.Add(_transcript);
 
-            // ---- Entrada ----
-            TableLayoutPanel bottom = new TableLayoutPanel();
-            bottom.Dock = DockStyle.Fill;
-            bottom.ColumnCount = 2;
-            bottom.RowCount = 1;
-            bottom.BackColor = _bg;
-            bottom.Padding = new Padding(8, 4, 8, 8);
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 104f));
-            bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            _welcomePanel = BuildWelcome();
+            _welcomePanel.Visible = false;
+            chatCard.Controls.Add(_welcomePanel);
+            _welcomePanel.BringToFront();
+
+            // ---- Compositor ----
+            Panel composerWrap = new Panel();
+            composerWrap.Dock = DockStyle.Fill;
+            composerWrap.BackColor = _bg;
+            composerWrap.Padding = new Padding(20, 6, 20, 18);
+            main.Controls.Add(composerWrap, 0, 2);
+
+            RoundedPanel composer = new RoundedPanel();
+            composer.Dock = DockStyle.Fill;
+            composer.FillColor = Color.White;
+            composer.BorderColor = FluentPalette.Border;
+            composer.BorderWidth = 1;
+            composer.CornerRadius = 16;
+            composer.Padding = new Padding(10, 8, 8, 8);
+            composerWrap.Controls.Add(composer);
+
+            TableLayoutPanel composerLayout = new TableLayoutPanel();
+            composerLayout.Dock = DockStyle.Fill;
+            composerLayout.BackColor = Color.White;
+            composerLayout.ColumnCount = 2;
+            composerLayout.RowCount = 1;
+            composerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            composerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 124f));
+            composerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            composer.Controls.Add(composerLayout);
+
+            Panel inputHost = new Panel();
+            inputHost.Dock = DockStyle.Fill;
+            inputHost.BackColor = Color.White;
+            inputHost.Margin = new Padding(0);
+            composerLayout.Controls.Add(inputHost, 0, 0);
 
             _input = new TextBox();
             _input.Dock = DockStyle.Fill;
             _input.Multiline = true;
             _input.AcceptsReturn = true;
             _input.ScrollBars = ScrollBars.Vertical;
-            _input.BackColor = _inputBg;
+            _input.BackColor = Color.White;
             _input.ForeColor = _textColor;
-            _input.BorderStyle = BorderStyle.FixedSingle;
-            _input.Font = _baseFont;
-            _input.Margin = new Padding(0, 0, 8, 0);
+            _input.BorderStyle = BorderStyle.None;
+            _input.Font = new Font(_baseFont.FontFamily, 10.5f);
+            _input.Margin = new Padding(0);
             _input.KeyDown += Input_KeyDown;
-            bottom.Controls.Add(_input, 0, 0);
+            _input.TextChanged += delegate { UpdateInputPlaceholder(); };
+            _input.Enter += delegate { UpdateInputPlaceholder(); };
+            _input.Leave += delegate { UpdateInputPlaceholder(); };
+            inputHost.Controls.Add(_input);
 
-            _sendButton = new Button();
-            _sendButton.Text = "Enviar";
+            _inputPlaceholder = new Label();
+            _inputPlaceholder.Dock = DockStyle.Fill;
+            _inputPlaceholder.BackColor = Color.White;
+            _inputPlaceholder.ForeColor = _muted;
+            _inputPlaceholder.Font = new Font(_baseFont.FontFamily, 10.5f);
+            _inputPlaceholder.Text = "Escribe una instrucción…  (Ctrl+Enter)";
+            _inputPlaceholder.TextAlign = ContentAlignment.TopLeft;
+            _inputPlaceholder.Padding = new Padding(3, 1, 0, 0);
+            _inputPlaceholder.Cursor = Cursors.IBeam;
+            _inputPlaceholder.Click += delegate { _input.Focus(); };
+            inputHost.Controls.Add(_inputPlaceholder);
+            _inputPlaceholder.BringToFront();
+
+            _sendButton = MakeSendButton("Enviar", "\uE724");
             _sendButton.Dock = DockStyle.Fill;
-            _sendButton.FlatStyle = FlatStyle.Flat;
-            _sendButton.FlatAppearance.BorderSize = 0;
-            _sendButton.BackColor = _accent;
-            _sendButton.ForeColor = _accentText;
-            _sendButton.Font = _boldFont;
-            _sendButton.Margin = new Padding(0);
+            _sendButton.Margin = new Padding(10, 0, 0, 0);
             _sendButton.Click += async delegate { await SendAsync(); };
-            bottom.Controls.Add(_sendButton, 1, 0);
-            root.Controls.Add(bottom, 0, 2);
+            composerLayout.Controls.Add(_sendButton, 1, 0);
+
             root.ResumeLayout(false);
             root.PerformLayout();
+            UpdateInputPlaceholder();
+        }
+
+        private ModernButton MakeSidebarButton(string text, string glyph, bool primary)
+        {
+            ModernButton b = new ModernButton();
+            b.Text = text;
+            b.Glyph = glyph;
+            b.TextAlign = ContentAlignment.MiddleLeft;
+            b.Width = 228;
+            b.Height = 40;
+            b.Margin = new Padding(0, 3, 0, 3);
+            b.Font = primary ? _boldFont : _baseFont;
+            b.CornerRadius = 9;
+            b.BorderWidth = 0;
+            b.UseMnemonic = false;
+            if (primary)
+            {
+                b.FillColor = FluentPalette.Accent;
+                b.HoverColor = FluentPalette.AccentHover;
+                b.PressedColor = FluentPalette.AccentPressed;
+                b.ForeColor = Color.White;
+                b.GlyphColor = Color.White;
+                b.DisabledFillColor = Color.FromArgb(30, 58, 138);
+                b.DisabledTextColor = Color.FromArgb(191, 219, 254);
+            }
+            else
+            {
+                b.FillColor = FluentPalette.Sidebar;
+                b.HoverColor = FluentPalette.SidebarHover;
+                b.PressedColor = FluentPalette.SidebarPressed;
+                b.ForeColor = FluentPalette.SidebarText;
+                b.GlyphColor = FluentPalette.SidebarMuted;
+                b.DisabledFillColor = FluentPalette.Sidebar;
+                b.DisabledTextColor = Color.FromArgb(100, 116, 139);
+            }
+            return b;
+        }
+
+        private ModernButton MakeIconButton(string glyph)
+        {
+            ModernButton b = new ModernButton();
+            b.Glyph = glyph;
+            b.Text = "";
+            b.Font = _baseFont;
+            b.CornerRadius = 9;
+            b.BorderWidth = 1;
+            b.BorderColor = FluentPalette.Border;
+            b.FillColor = Color.White;
+            b.HoverColor = FluentPalette.SurfaceMuted;
+            b.PressedColor = Color.FromArgb(226, 232, 240);
+            b.GlyphColor = FluentPalette.Muted;
+            b.ForeColor = FluentPalette.Text;
+            b.UseMnemonic = false;
+            return b;
+        }
+
+        private ModernButton MakeSendButton(string text, string glyph)
+        {
+            ModernButton b = new ModernButton();
+            b.Text = text;
+            b.Glyph = glyph;
+            b.Font = _boldFont;
+            b.TextAlign = ContentAlignment.MiddleCenter;
+            b.CornerRadius = 11;
+            b.BorderWidth = 0;
+            b.FillColor = FluentPalette.Accent;
+            b.HoverColor = FluentPalette.AccentHover;
+            b.PressedColor = FluentPalette.AccentPressed;
+            b.ForeColor = Color.White;
+            b.GlyphColor = Color.White;
+            b.DisabledFillColor = Color.FromArgb(147, 197, 253);
+            b.DisabledTextColor = Color.White;
+            b.UseMnemonic = false;
+            return b;
+        }
+
+        private void UpdateInputPlaceholder()
+        {
+            if (_inputPlaceholder == null || _input == null) return;
+            bool show = _input.TextLength == 0 && !_input.Focused && _input.Enabled;
+            if (_inputPlaceholder.Visible != show) _inputPlaceholder.Visible = show;
         }
 
         private Label MakeHeaderLabel(string text, int x, int y)
@@ -694,22 +990,37 @@ namespace TIAgentAI
 
         private void UpdateTia(Dictionary<string, object> tia)
         {
-            bool connected = JsonUtil.Bool(tia, "connected", false);
-            bool running = JsonUtil.Bool(tia, "running", false);
-            string project = JsonUtil.Str(tia, "project", "");
-            string reason = JsonUtil.Str(tia, "reason", "");
-            _tiaConnected = connected;
-            if (connected)
+            _tiaConnected = JsonUtil.Bool(tia, "connected", false);
+            _tiaRunning = JsonUtil.Bool(tia, "running", false);
+            _tiaProject = JsonUtil.Str(tia, "project", "");
+            _tiaReason = JsonUtil.Str(tia, "reason", "");
+            _tiaStateKnown = true;
+            RefreshTiaLabel();
+        }
+
+        private void RefreshTiaLabel()
+        {
+            if (_tiaLabel == null) return;
+            string full;
+            if (!_tiaStateKnown)
             {
-                _tiaLabel.Text = UiText.T("● TIA conectado") + (project.Length > 0 ? " · " + project : " · " + UiText.T("sin proyecto"));
+                _tiaLabel.Text = UiText.T("TIA: comprobando…");
+                _tiaLabel.ForeColor = _muted;
+                full = "TIA";
+            }
+            else if (_tiaConnected)
+            {
+                full = UiText.T("\u25cf TIA conectado") + (_tiaProject.Length > 0 ? " · " + _tiaProject : " · " + UiText.T("sin proyecto"));
+                _tiaLabel.Text = full;
                 _tiaLabel.ForeColor = _okColor;
             }
             else
             {
-                _tiaLabel.Text = "● " + (running ? UiText.T("TIA no accesible") : UiText.T("TIA no abierto")) +
-                                 (reason.Length > 0 ? " · " + reason : "");
+                _tiaLabel.Text = "\u25cf " + (_tiaRunning ? UiText.T("TIA no accesible") : UiText.T("TIA no abierto"));
                 _tiaLabel.ForeColor = _errColor;
+                full = _tiaReason.Length > 0 ? UiText.T(_tiaReason) : "";
             }
+            if (_toolTip != null) _toolTip.SetToolTip(_tiaLabel, full);
         }
 
         private void UpdateUiState()
@@ -742,6 +1053,7 @@ namespace TIAgentAI
         {
             _busy = busy;
             UpdateUiState();
+            UpdateInputPlaceholder();
         }
 
         private async void AllowWrite_CheckedChanged(object sender, EventArgs e)
@@ -993,6 +1305,20 @@ namespace TIAgentAI
             }
         }
 
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int preference = 2;
+                DwmSetWindowAttribute(Handle, 33, ref preference, sizeof(int));
+            }
+            catch { }
+        }
+
         [DllImport("user32.dll")]
         private static extern int GetScrollPos(IntPtr hWnd, int nBar);
         [DllImport("user32.dll")]
@@ -1072,10 +1398,134 @@ namespace TIAgentAI
 
         private void AppendWelcome()
         {
-            AppendRich("TIAgent AI", _roleColor, new Font("Segoe UI", 14f, FontStyle.Bold));
-            AppendRich("\n" + UiText.T("Agente IA para TIA Portal") + " " + TiaBuildInfo.DisplayVersion + UiText.T(" con DeepSeek, Claude, OpenAI, Gemini, Ollama y LM Studio.") + "\n", _muted, _baseFont);
-            AppendRich(UiText.T("Pregúntame por el proyecto abierto. La escritura está desactivada hasta que marques «Permitir cambios»; cada modificación pedirá confirmación.") + "\n", _muted, _baseFont);
+            if (_welcomePanel != null)
+            {
+                _welcomePanel.Visible = true;
+                _welcomePanel.BringToFront();
+            }
             _lastWasNewline = true;
+        }
+
+        private Panel BuildWelcome()
+        {
+            Panel welcome = new Panel();
+            welcome.Dock = DockStyle.Fill;
+            welcome.BackColor = Color.White;
+
+            TableLayoutPanel center = new TableLayoutPanel();
+            center.Dock = DockStyle.Fill;
+            center.BackColor = Color.White;
+            center.ColumnCount = 3;
+            center.RowCount = 3;
+            center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            center.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            center.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+            center.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            center.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+
+            TableLayoutPanel content = new TableLayoutPanel();
+            content.AutoSize = true;
+            content.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            content.BackColor = Color.White;
+            content.ColumnCount = 1;
+            content.RowCount = 4;
+            content.Anchor = AnchorStyles.None;
+            content.Margin = new Padding(0);
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            PictureBox logo = new PictureBox();
+            logo.Size = new Size(64, 64);
+            logo.SizeMode = PictureBoxSizeMode.Zoom;
+            logo.BackColor = Color.White;
+            logo.Anchor = AnchorStyles.None;
+            logo.Margin = new Padding(0, 0, 0, 12);
+            try
+            {
+                using (Stream s = typeof(ChatForm).Assembly.GetManifestResourceStream("TIAgentAI.icon.png"))
+                {
+                    if (s != null) logo.Image = new Bitmap(s);
+                }
+            }
+            catch { }
+            content.Controls.Add(logo, 0, 0);
+
+            Label title = new Label();
+            title.Text = "¿En qué puedo ayudarte?";
+            title.Font = _welcomeFont;
+            title.ForeColor = _textColor;
+            title.BackColor = Color.White;
+            title.AutoSize = true;
+            title.Anchor = AnchorStyles.None;
+            title.Margin = new Padding(0, 0, 0, 4);
+            title.UseMnemonic = false;
+            content.Controls.Add(title, 0, 1);
+
+            Label subtitle = new Label();
+            subtitle.Text = "Pregúntame por el proyecto abierto de TIA Portal.";
+            subtitle.Font = _baseFont;
+            subtitle.ForeColor = _muted;
+            subtitle.BackColor = Color.White;
+            subtitle.AutoSize = true;
+            subtitle.Anchor = AnchorStyles.None;
+            subtitle.Margin = new Padding(0, 0, 0, 18);
+            subtitle.UseMnemonic = false;
+            content.Controls.Add(subtitle, 0, 2);
+
+            FlowLayoutPanel suggestions = new FlowLayoutPanel();
+            suggestions.AutoSize = true;
+            suggestions.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            suggestions.WrapContents = false;
+            suggestions.FlowDirection = FlowDirection.LeftToRight;
+            suggestions.BackColor = Color.White;
+            suggestions.Anchor = AnchorStyles.None;
+            suggestions.Margin = new Padding(0);
+            suggestions.Controls.Add(MakeSuggestion("Resumir proyecto", "\uE8BD", "Resume el proyecto abierto: estructura, bloques principales y riesgos."));
+            suggestions.Controls.Add(MakeSuggestion("Auditar", "\uE9D9", "Audita el proyecto abierto y dime los riesgos principales."));
+            suggestions.Controls.Add(MakeSuggestion("Documentar", "\uE8A5", "Documenta el proyecto abierto: estructura, bloques, tags y alarmas."));
+            content.Controls.Add(suggestions, 0, 3);
+
+            center.Controls.Add(content, 1, 1);
+            welcome.Controls.Add(center);
+            return welcome;
+        }
+
+        private ModernButton MakeSuggestion(string text, string glyph, string prompt)
+        {
+            Size textSize = TextRenderer.MeasureText(text, _smallFont);
+            ModernButton b = new ModernButton();
+            b.Text = text;
+            b.Glyph = glyph;
+            b.Font = _smallFont;
+            b.TextAlign = ContentAlignment.MiddleCenter;
+            b.Height = 38;
+            b.Width = Math.Max(132, textSize.Width + 80);
+            b.Margin = new Padding(0, 0, 8, 0);
+            b.CornerRadius = 19;
+            b.BorderWidth = 0;
+            b.FillColor = FluentPalette.AccentSoft;
+            b.HoverColor = Color.FromArgb(219, 234, 254);
+            b.PressedColor = Color.FromArgb(191, 219, 254);
+            b.ForeColor = FluentPalette.Accent;
+            b.GlyphColor = FluentPalette.Accent;
+            b.UseMnemonic = false;
+            b.Click += delegate
+            {
+                if (_input == null) return;
+                _input.Text = UiText.T(prompt);
+                _input.SelectionStart = _input.Text.Length;
+                _input.Focus();
+            };
+            return b;
+        }
+
+        private void HideWelcome()
+        {
+            if (_welcomePanel != null && _welcomePanel.Visible) _welcomePanel.Visible = false;
         }
 
         private void AppendRich(string text, Color color, Font font)
@@ -1106,6 +1556,7 @@ namespace TIAgentAI
 
         private void AppendUser(string text)
         {
+            HideWelcome();
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
@@ -1116,6 +1567,7 @@ namespace TIAgentAI
 
         private void AppendAssistantDelta(string delta)
         {
+            HideWelcome();
             if (string.IsNullOrEmpty(delta)) return;
             if (!_assistantStarted)
             {
@@ -1132,6 +1584,7 @@ namespace TIAgentAI
 
         private void AppendToolCall(string name, string argsJson)
         {
+            HideWelcome();
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
@@ -1143,6 +1596,7 @@ namespace TIAgentAI
 
         private void AppendToolResult(string name, string summary, bool ok)
         {
+            HideWelcome();
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
@@ -1154,6 +1608,7 @@ namespace TIAgentAI
 
         private void AppendError(string message)
         {
+            HideWelcome();
             if (_closing) return;
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
@@ -1165,6 +1620,7 @@ namespace TIAgentAI
 
         private void AppendReport(string title, string text, bool ok)
         {
+            HideWelcome();
             if (_closing) return;
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
@@ -1220,6 +1676,7 @@ namespace TIAgentAI
                 Dictionary<string, object> res = await _gateway.GetChatHistoryAsync();
                 object[] messages = JsonUtil.AsArray(res.ContainsKey("messages") ? res["messages"] : null);
                 if (messages == null || messages.Length == 0) return;
+                HideWelcome();
                 bool markerAdded = false;
                 int rendered = 0;
                 foreach (object item in messages)
@@ -1252,6 +1709,7 @@ namespace TIAgentAI
 
         private void AppendHistoryAssistant(string content)
         {
+            HideWelcome();
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
@@ -1266,6 +1724,11 @@ namespace TIAgentAI
             UiText.SetEnglish(toEnglish);
             UiText.Apply(this, toEnglish);
             if (_moreMenu != null) UiText.ApplyMenu(_moreMenu.Items, toEnglish);
+            RefreshTiaLabel();
+            if (_toolTip != null)
+            {
+                _toolTip.SetToolTip(_allowWriteCheck, UiText.T("Los cambios en el proyecto piden confirmación."));
+            }
             UpdateUiState();
             SetStatus("Idioma cambiado.");
         }
@@ -1274,6 +1737,11 @@ namespace TIAgentAI
         {
             _moreMenu = new ContextMenuStrip();
             _moreMenu.Font = _baseFont;
+            _moreMenu.BackColor = FluentPalette.Surface;
+            _moreMenu.ForeColor = FluentPalette.Text;
+            _moreMenu.ShowImageMargin = false;
+            _moreMenu.ShowCheckMargin = false;
+            _moreMenu.Renderer = new ToolStripProfessionalRenderer(new FluentMenuColorTable());
 
             ToolStripMenuItem export = new ToolStripMenuItem("Exportar conversación…  (Ctrl+E)");
             export.Click += delegate { ExportChat(); };

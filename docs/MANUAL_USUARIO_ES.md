@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.13.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.14.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.13.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.14.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -154,7 +154,7 @@ El gateway busca `apiKey` en el config y, si no existe, la variable indicada en 
 
 OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` y `gpt-4o-mini`. Los modelos de razonamiento que exigen `max_completion_tokens` no están soportados por la configuración actual, que envía `max_tokens`; usa la familia GPT-4.1/4o o adapta el gateway.
 
-<p align="center"><img src="screenshots/tia-settings.png" alt="Configuración del proveedor OpenAI" width="430"></p>
+<p align="center"><img src="screenshots/tia-settings.png" alt="Configuración de proveedor" width="430"></p>
 
 *Configuración del proveedor; en la captura, OpenAI está seleccionado y la clave está vacía.*
 
@@ -284,6 +284,13 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Los informes generados por el gateway (auditoría, documentación, Git) y las respuestas del agente pueden seguir en español; la traducción cubre la interfaz del Add-In.
 - Para forzar el idioma en pruebas: variable de entorno `TIAGENT_AI_UI_LANG=en` (o `es`).
 
+### 4.13. Interfaz modernizada
+
+- La ventana usa un shell tipo Fluent: barra lateral oscura con accesos, topbar con proveedor/modelo y chips de estado, tarjeta de conversación, compositor redondeado y bienvenida centrada.
+- La bienvenida ofrece **Resumir proyecto**, **Auditar** y **Documentar**: rellenan el cuadro de texto; no envían solas ni cambian el modo de escritura.
+- Los botones tienen estados hover, foco y deshabilitado; se conservan Ctrl+Enter, los atajos, la aprobación y el resto de funciones.
+- El conmutador de idioma sigue en **Más**; el menú contextual de TIA se actualiza al reiniciar y los informes del gateway pueden seguir en español.
+
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -396,7 +403,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.13.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.14.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

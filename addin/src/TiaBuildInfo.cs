@@ -5,6 +5,9 @@ namespace TIAgentAI
     /// <summary>Versión de TIA Portal con la que se compiló este paquete del Add-In.</summary>
     internal static class TiaBuildInfo
     {
+        /// <summary>Versión del producto TIAgent AI (se actualiza en cada release).</summary>
+        public const string ProductVersion = "0.14.0";
+
 #if TIA_V19
         public static readonly string MajorVersion = "19";
         public static readonly string DisplayVersion = "V19";

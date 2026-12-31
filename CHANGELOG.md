@@ -1,5 +1,27 @@
 # Changelog / Cambios
 
+## 0.14.0 — 2026-12-31
+
+### Español
+
+- **Nueva interfaz Fluent**: barra lateral oscura, topbar con proveedor/modelo y chips de estado, tarjeta de conversación, compositor redondeado y tipografía Segoe UI Variable/Cascadia Mono.
+- **Bienvenida moderna**: logo, título, subtítulo y accesos rápidos **Resumir proyecto**, **Auditar** y **Documentar** que rellenan el compositor; se oculta al primer mensaje o al cargar historial.
+- **Diálogos coherentes**: botones redondeados con jerarquía primario/secundario/peligro y nueva paleta en Ajustes, Plantillas, Git, Aprobaciones y Prompts.
+- Menú **Más** con renderizador Fluent, tooltips de estado y versión del producto en el pie de la barra lateral.
+- Corregido el refresco del chip de TIA y del estado al cambiar de idioma; el estado semántico se regenera y no vuelve a un texto obsoleto.
+- El menú contextual de TIA sigue actualizándose al reiniciar; los informes del gateway pueden seguir en español.
+- Siguen pendientes PLCSIM V21 y la escritura HMI (sin cambios en esta versión).
+
+### English
+
+- **New Fluent UI**: dark sidebar, topbar provider/model and status chips, chat card, rounded composer and Segoe UI Variable/Cascadia Mono typography.
+- **Modern welcome**: logo, title, subtitle and quick actions **Summarize project**, **Audit** and **Document** that fill the composer; hidden on first message or history load.
+- **Consistent dialogs**: rounded primary/secondary/danger buttons and the new palette in Settings, Templates, Git, Approvals and Prompts.
+- **Más** menu with Fluent renderer, status tooltips and product version in the sidebar footer.
+- Fixed TIA chip and status refresh on language switch; semantic state is regenerated instead of restoring stale text.
+- The TIA context menu still updates after restart; gateway reports may remain Spanish.
+- PLCSIM V21 and HMI writing remain pending (unchanged in this release).
+
 ## 0.13.0 — 2026-12-31
 
 ### Español

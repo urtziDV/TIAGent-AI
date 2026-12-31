@@ -42,7 +42,7 @@ namespace TIAgentAI
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            BackColor = Color.FromArgb(243, 244, 246);
+            BackColor = Color.FromArgb(244, 246, 250);
             ForeColor = Color.FromArgb(15, 23, 42);
             Font = new Font("Segoe UI", 9.75f);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -107,7 +107,7 @@ namespace TIAgentAI
             keyRow.Controls.Add(_clearKeyCheck);
             _keyStatus = new Label();
             _keyStatus.AutoSize = true;
-            _keyStatus.ForeColor = Color.FromArgb(71, 85, 105);
+            _keyStatus.ForeColor = Color.FromArgb(100, 116, 139);
             _keyStatus.Margin = new Padding(12, 4, 0, 0);
             keyRow.Controls.Add(_keyStatus);
             root.Controls.Add(keyRow, 1, 3);
@@ -140,7 +140,7 @@ namespace TIAgentAI
             hint.Text = "Las claves se guardan cifradas con DPAPI (Windows) en config.json; solo salen hacia el proveedor que elijas. Deja la clave vacía para conservar la actual. Ollama y LM Studio no necesitan clave: el modelo debe estar cargado en el servidor local.";
             hint.AutoSize = true;
             hint.MaximumSize = new Size(600, 0);
-            hint.ForeColor = Color.FromArgb(71, 85, 105);
+            hint.ForeColor = Color.FromArgb(100, 116, 139);
             hint.Margin = new Padding(0, 10, 0, 10);
             root.Controls.Add(hint, 0, 7);
             root.SetColumnSpan(hint, 2);
@@ -153,32 +153,34 @@ namespace TIAgentAI
             buttons.BackColor = BackColor;
             buttons.Margin = new Padding(0);
 
-            _saveButton = new Button();
+            _saveButton = new ModernButton();
             _saveButton.Text = "Guardar";
             _saveButton.Width = 100;
             _saveButton.Height = 32;
             _saveButton.FlatStyle = FlatStyle.Flat;
             _saveButton.FlatAppearance.BorderSize = 0;
-            _saveButton.BackColor = Color.FromArgb(0, 120, 212);
+            _saveButton.BackColor = Color.FromArgb(37, 99, 235);
             _saveButton.ForeColor = Color.White;
             _saveButton.Font = new Font("Segoe UI", 9.75f, FontStyle.Bold);
             _saveButton.Margin = new Padding(6, 0, 0, 0);
             _saveButton.Click += async delegate { await SaveAsync(); };
             buttons.Controls.Add(_saveButton);
+            FluentUi.Primary(_saveButton);
 
-            _cancelButton = new Button();
+            _cancelButton = new ModernButton();
             _cancelButton.Text = "Cancelar";
             _cancelButton.Width = 100;
             _cancelButton.Height = 32;
             _cancelButton.FlatStyle = FlatStyle.Flat;
             _cancelButton.FlatAppearance.BorderSize = 1;
-            _cancelButton.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+            _cancelButton.FlatAppearance.BorderColor = Color.FromArgb(226, 232, 240);
             _cancelButton.BackColor = Color.FromArgb(241, 245, 249);
             _cancelButton.ForeColor = Color.FromArgb(15, 23, 42);
             _cancelButton.Font = new Font("Segoe UI", 9.75f);
             _cancelButton.Margin = new Padding(6, 0, 0, 0);
             _cancelButton.DialogResult = DialogResult.Cancel;
             buttons.Controls.Add(_cancelButton);
+            FluentUi.Secondary(_cancelButton);
             root.Controls.Add(buttons, 0, 8);
             root.SetColumnSpan(buttons, 2);
             CancelButton = _cancelButton;
@@ -199,7 +201,7 @@ namespace TIAgentAI
             Label l = new Label();
             l.Text = text;
             l.AutoSize = true;
-            l.ForeColor = Color.FromArgb(71, 85, 105);
+            l.ForeColor = Color.FromArgb(100, 116, 139);
             l.Margin = new Padding(0, 6, 10, 6);
             return l;
         }
@@ -236,12 +238,12 @@ namespace TIAgentAI
             if (p != null && !p.RequiresApiKey)
             {
                 _keyStatus.Text = UiText.T("No requiere clave (modelo local)");
-                _keyStatus.ForeColor = Color.FromArgb(71, 85, 105);
+                _keyStatus.ForeColor = Color.FromArgb(100, 116, 139);
             }
             else if (_clearKeyCheck.Checked)
             {
                 _keyStatus.Text = UiText.T("Se borrará al guardar");
-                _keyStatus.ForeColor = Color.FromArgb(185, 28, 28);
+                _keyStatus.ForeColor = Color.FromArgb(220, 38, 38);
             }
             else if (p != null && p.HasKey)
             {
@@ -251,7 +253,7 @@ namespace TIAgentAI
             else
             {
                 _keyStatus.Text = UiText.T("Sin clave");
-                _keyStatus.ForeColor = Color.FromArgb(185, 28, 28);
+                _keyStatus.ForeColor = Color.FromArgb(220, 38, 38);
             }
         }
 
