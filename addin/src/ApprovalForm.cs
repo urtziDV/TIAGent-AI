@@ -33,7 +33,7 @@ namespace TIAgentAI
 
         public ApprovalForm(string toolName, string argsJson, string previewText, string introText, bool showRemember)
         {
-            Text = "TIAgent AI · Permiso requerido";
+            Text = UiText.T("TIAgent AI · Permiso requerido");
             Width = 760;
             Height = 560;
             MinimumSize = new Size(620, 440);
@@ -71,7 +71,7 @@ namespace TIAgentAI
             Label warning = new Label();
             warning.Text = string.IsNullOrWhiteSpace(introText)
                 ? "El agente quiere ejecutar una herramienta que puede modificar el proyecto abierto en TIA Portal. Revisa la herramienta, los argumentos y la vista previa."
-                : introText;
+                : UiText.T(introText);
             warning.AutoSize = true;
             warning.MaximumSize = new Size(700, 0);
             warning.ForeColor = Color.FromArgb(71, 85, 105);
@@ -79,7 +79,7 @@ namespace TIAgentAI
             root.Controls.Add(warning, 0, 1);
 
             Label toolLabel = new Label();
-            toolLabel.Text = "Herramienta: " + toolName;
+            toolLabel.Text = UiText.T("Herramienta: ") + toolName;
             toolLabel.Font = new Font("Consolas", 10f, FontStyle.Bold);
             toolLabel.AutoSize = true;
             toolLabel.ForeColor = Color.FromArgb(0, 87, 163);
@@ -177,6 +177,7 @@ namespace TIAgentAI
             Controls.Add(root);
             AcceptButton = allow;
             CancelButton = deny;
+            UiText.Apply(this, UiText.IsEnglish);
         }
     }
 }

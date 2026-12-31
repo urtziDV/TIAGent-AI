@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.12.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.13.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.12.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.13.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -267,7 +267,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - Atajos: Ctrl+Enter envía, Ctrl+N inicia un chat nuevo, Ctrl+L lleva al cuadro de texto, Ctrl+E exporta y Ctrl+F/F3 buscan.
 - Cuando el gateway termina una respuesta y la ventana no tiene el foco, la barra de tareas parpadea (aviso de tarea).
 - El historial es local y contiene conversación y contexto de herramientas; no se sube a ningún servidor. Para compartirlo, expórtalo antes a Markdown.
-- **Pendiente en este bloque**: interfaz en inglés y navegador de varios chats guardados.
+- La interfaz en inglés está disponible (4.12); el navegador de varios chats guardados sigue pendiente.
 
 ### 4.11. Contexto local indexado
 
@@ -276,6 +276,13 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - El índice es local y no se envía a ningún servidor. Es una búsqueda por palabras clave, no un índice semántico con embeddings ni una base vectorial.
 - Si no hay índice, el agente pedirá indexar la documentación. Vuelve a indexar después de cambios importantes; la documentación se regenera al indexar.
 - Qué puede encontrar: bloques, código exportado, etiquetas, UDTs, HMI y secciones de la documentación generada.
+
+### 4.12. Interfaz en inglés
+
+- En el menú **Más** pulsa **Cambiar interfaz a inglés**; el texto cambia a **Switch interface to Spanish** y se guarda la preferencia en `%APPDATA%\TIAgentAI\ui-language.txt`. Vuelve a pulsarlo para cambiar a español.
+- Se traducen la ventana de chat, el menú **Más**, Ajustes, Plantillas, Git, Aprobaciones, Prompts y los mensajes principales. El menú contextual de TIA Portal se actualiza al reiniciar TIA.
+- Los informes generados por el gateway (auditoría, documentación, Git) y las respuestas del agente pueden seguir en español; la traducción cubre la interfaz del Add-In.
+- Para forzar el idioma en pruebas: variable de entorno `TIAGENT_AI_UI_LANG=en` (o `es`).
 
 ## 5. Configuración y rutas
 
@@ -389,7 +396,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.12.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.13.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 

@@ -191,6 +191,7 @@ namespace TIAgentAI
             if (selected != null) _providerCombo.SelectedItem = selected;
             _settingUi = false;
             LoadSelectedProvider();
+            UiText.Apply(this, UiText.IsEnglish);
         }
 
         private Label FieldLabel(string text)
@@ -234,22 +235,22 @@ namespace TIAgentAI
         {
             if (p != null && !p.RequiresApiKey)
             {
-                _keyStatus.Text = "No requiere clave (modelo local)";
+                _keyStatus.Text = UiText.T("No requiere clave (modelo local)");
                 _keyStatus.ForeColor = Color.FromArgb(71, 85, 105);
             }
             else if (_clearKeyCheck.Checked)
             {
-                _keyStatus.Text = "Se borrará al guardar";
+                _keyStatus.Text = UiText.T("Se borrará al guardar");
                 _keyStatus.ForeColor = Color.FromArgb(185, 28, 28);
             }
             else if (p != null && p.HasKey)
             {
-                _keyStatus.Text = "Clave configurada" + (string.IsNullOrEmpty(p.ApiKeyEnv) ? "" : " (o variable " + p.ApiKeyEnv + ")");
+                _keyStatus.Text = UiText.T("Clave configurada") + (string.IsNullOrEmpty(p.ApiKeyEnv) ? "" : UiText.T(" (o variable ") + p.ApiKeyEnv + ")");
                 _keyStatus.ForeColor = Color.FromArgb(21, 128, 61);
             }
             else
             {
-                _keyStatus.Text = "Sin clave";
+                _keyStatus.Text = UiText.T("Sin clave");
                 _keyStatus.ForeColor = Color.FromArgb(185, 28, 28);
             }
         }

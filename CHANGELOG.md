@@ -1,5 +1,21 @@
 # Changelog / Cambios
 
+## 0.13.0 — 2026-12-31
+
+### Español
+
+- **Interfaz en inglés**: conmutador en **Más > Cambiar interfaz a inglés** con preferencia persistente; se traducen ventana, Ajustes, Plantillas, Git, Aprobaciones, Prompts y mensajes principales. El menú contextual de TIA se actualiza al reiniciar.
+- Traducción de `MessageBox` mediante diccionario y restauración de textos originales al volver a español.
+- Los informes del gateway y las respuestas del agente pueden seguir en español.
+- Sigue pendiente PLCSIM V21 y la escritura HMI; la navegación de varios chats guardados también.
+
+### English
+
+- **English UI**: switch in **Más > Cambiar interfaz a inglés** with a persistent preference; window, Settings, Templates, Git, Approvals, Prompts and main messages are translated. The TIA context menu updates after restart.
+- MessageBox translation via dictionary and restoration of original texts when switching back to Spanish.
+- Gateway reports and agent responses may remain in Spanish.
+- PLCSIM V21 and HMI writing remain pending; browsing multiple saved chats too.
+
 ## 0.12.0 — 2026-12-31
 
 ### Español

@@ -50,6 +50,7 @@ namespace TIAgentAI
 
             AcceptButton = ok;
             CancelButton = cancel;
+            UiText.Apply(this, UiText.IsEnglish);
             Shown += delegate { _value.Focus(); _value.SelectAll(); };
         }
 

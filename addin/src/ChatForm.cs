@@ -210,6 +210,8 @@ namespace TIAgentAI
                 if (_pendingAssistantText.Length == 0 && _textFlushTimer != null) _textFlushTimer.Stop();
             };
             AppendWelcome();
+            UiText.Apply(this, UiText.IsEnglish);
+            if (_moreMenu != null) UiText.ApplyMenu(_moreMenu.Items, UiText.IsEnglish);
             UpdateUiState();
             Shown += delegate
             {
@@ -699,12 +701,12 @@ namespace TIAgentAI
             _tiaConnected = connected;
             if (connected)
             {
-                _tiaLabel.Text = "● TIA conectado" + (project.Length > 0 ? " · " + project : " · sin proyecto");
+                _tiaLabel.Text = UiText.T("● TIA conectado") + (project.Length > 0 ? " · " + project : " · " + UiText.T("sin proyecto"));
                 _tiaLabel.ForeColor = _okColor;
             }
             else
             {
-                _tiaLabel.Text = "● " + (running ? "TIA no accesible" : "TIA no abierto") +
+                _tiaLabel.Text = "● " + (running ? UiText.T("TIA no accesible") : UiText.T("TIA no abierto")) +
                                  (reason.Length > 0 ? " · " + reason : "");
                 _tiaLabel.ForeColor = _errColor;
             }
@@ -732,6 +734,7 @@ namespace TIAgentAI
 
         private void SetStatus(string text)
         {
+            text = UiText.T(text);
             if (_statusLabel != null && !_closing) _statusLabel.Text = text ?? "";
         }
 
@@ -1070,8 +1073,8 @@ namespace TIAgentAI
         private void AppendWelcome()
         {
             AppendRich("TIAgent AI", _roleColor, new Font("Segoe UI", 14f, FontStyle.Bold));
-            AppendRich("\nAgente IA para TIA Portal " + TiaBuildInfo.DisplayVersion + " con DeepSeek, Claude, OpenAI, Gemini, Ollama y LM Studio.\n", _muted, _baseFont);
-            AppendRich("Pregúntame por el proyecto abierto. La escritura está desactivada hasta que marques «Permitir cambios»; cada modificación pedirá confirmación.\n", _muted, _baseFont);
+            AppendRich("\n" + UiText.T("Agente IA para TIA Portal") + " " + TiaBuildInfo.DisplayVersion + UiText.T(" con DeepSeek, Claude, OpenAI, Gemini, Ollama y LM Studio.") + "\n", _muted, _baseFont);
+            AppendRich(UiText.T("Pregúntame por el proyecto abierto. La escritura está desactivada hasta que marques «Permitir cambios»; cada modificación pedirá confirmación.") + "\n", _muted, _baseFont);
             _lastWasNewline = true;
         }
 
@@ -1106,7 +1109,7 @@ namespace TIAgentAI
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
-            AppendRich("Tú\n", _roleColor, _boldFont);
+            AppendRich(UiText.T("Tú") + "\n", _roleColor, _boldFont);
             AppendRich(text + "\n", _textColor, _baseFont);
             if (follow) ScrollTranscriptToEnd();
         }
@@ -1166,7 +1169,7 @@ namespace TIAgentAI
             FlushAssistantText();
             bool follow = IsTranscriptAtBottom();
             EnsureBlankLine();
-            AppendRich(title + "\n", ok ? _okColor : _errColor, _boldFont);
+            AppendRich(UiText.T(title) + "\n", ok ? _okColor : _errColor, _boldFont);
             string t = (text ?? "").TrimEnd();
             t = t.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "\r\n");
             if (t.Length > 16000) t = t.Substring(0, 16000) + "\r\n…";
@@ -1232,7 +1235,7 @@ namespace TIAgentAI
                         FlushAssistantText();
                         bool follow = IsTranscriptAtBottom();
                         EnsureBlankLine();
-                        AppendRich("──────── Historial anterior ────────\n", _muted, _baseFont);
+                        AppendRich(UiText.T("──────── Historial anterior ────────") + "\n", _muted, _baseFont);
                         markerAdded = true;
                     }
                     if (role == "user") AppendUser(content);
@@ -1255,6 +1258,16 @@ namespace TIAgentAI
             AppendRich("TIAgent AI\n", _roleColor, _boldFont);
             AppendRich((content ?? "").TrimEnd() + "\n", _textColor, _baseFont);
             if (follow) ScrollTranscriptToEnd();
+        }
+
+        private void ToggleLanguage()
+        {
+            bool toEnglish = !UiText.IsEnglish;
+            UiText.SetEnglish(toEnglish);
+            UiText.Apply(this, toEnglish);
+            if (_moreMenu != null) UiText.ApplyMenu(_moreMenu.Items, toEnglish);
+            UpdateUiState();
+            SetStatus("Idioma cambiado.");
         }
 
         private void BuildMoreMenu()
@@ -1291,6 +1304,11 @@ namespace TIAgentAI
             ToolStripMenuItem shortcuts = new ToolStripMenuItem("Atajos de teclado…");
             shortcuts.Click += delegate { ShowShortcuts(); };
             _moreMenu.Items.Add(shortcuts);
+
+            _moreMenu.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem language = new ToolStripMenuItem("Cambiar interfaz a inglés");
+            language.Click += delegate { ToggleLanguage(); };
+            _moreMenu.Items.Add(language);
         }
 
         private void AddPrompt(ToolStripMenuItem parent, string caption, string prompt)

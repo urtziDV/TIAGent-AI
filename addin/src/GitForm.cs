@@ -42,6 +42,7 @@ namespace TIAgentAI
             Font = new Font("Segoe UI", 9.75f);
             AutoScaleMode = AutoScaleMode.Dpi;
             BuildUi();
+            UiText.Apply(this, UiText.IsEnglish);
             Shown += async delegate { await LoadInfoAsync(); };
         }
 
@@ -147,7 +148,7 @@ namespace TIAgentAI
             root.Controls.Add(_messageBox, 1, 6);
 
             _statusLabel = new Label();
-            _statusLabel.Text = "Cargando información de Git…";
+            _statusLabel.Text = UiText.T("Cargando información de Git…");
             _statusLabel.AutoSize = true;
             _statusLabel.ForeColor = Color.FromArgb(71, 85, 105);
             _statusLabel.Margin = new Padding(0, 8, 0, 8);
@@ -201,7 +202,7 @@ namespace TIAgentAI
             catch (Exception ex)
             {
                 AddInLog.Write("GitForm load error: " + ex);
-                _statusLabel.Text = "No se pudo consultar Git.";
+                _statusLabel.Text = UiText.T("No se pudo consultar Git.");
                 MessageBox.Show(this, "No se pudo consultar Git: " + ex.Message, "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally { SetWorking(false, null); }
@@ -246,7 +247,7 @@ namespace TIAgentAI
             catch (Exception ex)
             {
                 AddInLog.Write("GitForm export error: " + ex);
-                _statusLabel.Text = "La exportación Git falló.";
+                _statusLabel.Text = UiText.T("La exportación Git falló.");
                 MessageBox.Show(this, "No se pudo exportar: " + ex.Message, "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally { if (!IsDisposed && Visible) SetWorking(false, null); }

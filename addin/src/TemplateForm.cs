@@ -50,6 +50,7 @@ namespace TIAgentAI
             Font = new Font("Segoe UI", 9.75f);
             AutoScaleMode = AutoScaleMode.Dpi;
             BuildUi();
+            UiText.Apply(this, UiText.IsEnglish);
             Shown += async delegate { await LoadTemplatesAsync(); };
         }
 
@@ -189,18 +190,18 @@ namespace TIAgentAI
                 if (_templateCombo.Items.Count > 0) _templateCombo.SelectedIndex = 0;
                 if (_choices.Count == 0)
                 {
-                    _statusLabel.Text = "No hay plantillas disponibles.";
+                    _statusLabel.Text = UiText.T("No hay plantillas disponibles.");
                 }
                 else
                 {
                     TemplateChanged();
-                    _statusLabel.Text = "Elige una plantilla, revisa la vista previa SCL y aprueba la escritura.";
+                    _statusLabel.Text = UiText.T("Elige una plantilla, revisa la vista previa SCL y aprueba la escritura.");
                 }
             }
             catch (Exception ex)
             {
                 AddInLog.Write("TemplateForm load error: " + ex);
-                _statusLabel.Text = "No se pudieron cargar las plantillas.";
+                _statusLabel.Text = UiText.T("No se pudieron cargar las plantillas.");
                 MessageBox.Show(this, "No se pudieron cargar las plantillas: " + ex.Message,
                     "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -294,10 +295,10 @@ namespace TIAgentAI
                 }
                 if (!approved)
                 {
-                    _statusLabel.Text = "Aplicación cancelada.";
+                    _statusLabel.Text = UiText.T("Aplicación cancelada.");
                     return;
                 }
-                _statusLabel.Text = "Importando el bloque y creando el checkpoint…";
+                _statusLabel.Text = UiText.T("Importando el bloque y creando el checkpoint…");
                 Dictionary<string, object> applied = await _gateway.PostTemplateApplyAsync(choice.Id, parameters, software);
                 bool ok = JsonUtil.Bool(applied, "ok", false);
                 Dictionary<string, object> report = JsonUtil.AsDict(applied.ContainsKey("report") ? applied["report"] : null);
@@ -309,7 +310,7 @@ namespace TIAgentAI
             catch (Exception ex)
             {
                 AddInLog.Write("TemplateForm apply error: " + ex);
-                _statusLabel.Text = "No se pudo aplicar la plantilla.";
+                _statusLabel.Text = UiText.T("No se pudo aplicar la plantilla.");
                 MessageBox.Show(this, "No se pudo aplicar la plantilla: " + ex.Message,
                     "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
