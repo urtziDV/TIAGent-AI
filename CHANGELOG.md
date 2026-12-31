@@ -1,5 +1,23 @@
 # Changelog / Cambios
 
+## 0.10.0 — 2026-12-31
+
+### Español
+
+- **Proveedores locales**: Ollama y LM Studio (endpoints `127.0.0.1`, sin clave API).
+- **Claves API cifradas con DPAPI** (Windows, usuario actual); migración automática de claves en claro de la configuración real y cifrado al guardar. `config.json` ya no guarda las claves en claro.
+- **Registro de auditoría**: aprobaciones, decisiones, llamadas y resultados de herramientas en `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`, con claves y argumentos sensibles enmascarados. Nuevo botón **Registro** y endpoint `/api/audit-log`.
+- Validación: prueba local sin clave contra un servidor SSE compatible OpenAI; guardado de clave por `/api/settings` verificado en disco; integración con escenario de auditoría.
+- Sigue pendiente PLCSIM V21, la escritura HMI y la indexación semántica de documentación local.
+
+### English
+
+- **Local providers**: Ollama and LM Studio (`127.0.0.1` endpoints, no API key).
+- **API keys encrypted with DPAPI** (Windows, current user); automatic migration of plaintext keys in the real configuration and encryption on save. `config.json` no longer stores keys in clear text.
+- **Audit trail**: approvals, decisions, tool calls and results in `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`, with keys and sensitive arguments masked. New **Registro** button and `/api/audit-log` endpoint.
+- Validation: local no-key test against an OpenAI-compatible SSE server; key save through `/api/settings` verified on disk; integration with an audit scenario.
+- PLCSIM V21, HMI writing and semantic local documentation indexing remain pending.
+
 ## 0.9.0 — 2026-12-31
 
 ### Español

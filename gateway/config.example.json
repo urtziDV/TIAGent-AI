@@ -2,14 +2,23 @@
   "port": 47821,
   "host": "127.0.0.1",
   "tiaVersion": "21",
-  "portsByTiaVersion": { "19": 47831, "20": 47832, "21": 47821 },
+  "portsByTiaVersion": {
+    "19": 47831,
+    "20": 47832,
+    "21": 47821
+  },
   "defaultProvider": "deepseek",
   "providers": {
     "deepseek": {
       "label": "DeepSeek",
       "baseUrl": "https://api.deepseek.com",
       "apiKeyEnv": "DEEPSEEK_API_KEY",
-      "models": ["deepseek-chat", "deepseek-reasoner", "deepseek-flash", "deepseek-v4-pro"],
+      "models": [
+        "deepseek-chat",
+        "deepseek-reasoner",
+        "deepseek-flash",
+        "deepseek-v4-pro"
+      ],
       "defaultModel": "deepseek-chat",
       "maxTokens": 4096,
       "extraHeaders": {}
@@ -18,7 +27,11 @@
       "label": "Claude",
       "baseUrl": "https://api.anthropic.com/v1",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
-      "models": ["claude-sonnet-4-6", "claude-opus-5-6", "claude-haiku-4-5"],
+      "models": [
+        "claude-sonnet-4-6",
+        "claude-opus-5-6",
+        "claude-haiku-4-5"
+      ],
       "defaultModel": "claude-sonnet-4-6",
       "maxTokens": 4096,
       "extraHeaders": {}
@@ -27,7 +40,12 @@
       "label": "OpenAI",
       "baseUrl": "https://api.openai.com/v1",
       "apiKeyEnv": "OPENAI_API_KEY",
-      "models": ["gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini"],
+      "models": [
+        "gpt-4.1",
+        "gpt-4.1-mini",
+        "gpt-4o",
+        "gpt-4o-mini"
+      ],
       "defaultModel": "gpt-4.1",
       "maxTokens": 4096,
       "extraHeaders": {}
@@ -36,31 +54,85 @@
       "label": "Gemini",
       "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
       "apiKeyEnv": "GEMINI_API_KEY",
-      "models": ["gemini-2.5-flash", "gemini-2.5-pro"],
+      "models": [
+        "gemini-2.5-flash",
+        "gemini-2.5-pro"
+      ],
       "defaultModel": "gemini-2.5-flash",
       "maxTokens": 4096,
       "extraHeaders": {}
+    },
+    "ollama": {
+      "label": "Ollama (local)",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "apiKeyEnv": "",
+      "models": [
+        "qwen2.5-coder:7b",
+        "llama3.2:3b"
+      ],
+      "defaultModel": "qwen2.5-coder:7b",
+      "maxTokens": 4096,
+      "extraHeaders": {},
+      "requiresApiKey": false,
+      "local": true
+    },
+    "lmstudio": {
+      "label": "LM Studio (local)",
+      "baseUrl": "http://127.0.0.1:1234/v1",
+      "apiKeyEnv": "",
+      "models": [
+        "local-model"
+      ],
+      "defaultModel": "local-model",
+      "maxTokens": 4096,
+      "extraHeaders": {},
+      "requiresApiKey": false,
+      "local": true
     }
   },
   "tiaMcp": {
     "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
-    "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
+    "args": [
+      "--tia-major-version",
+      "21",
+      "--profile",
+      "full",
+      "--allow-write"
+    ],
     "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
   },
   "tiaMcpVersions": {
     "19": {
       "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v19\\TiaMcpServer.exe",
-      "args": ["--tia-major-version", "19", "--profile", "full", "--allow-write"],
+      "args": [
+        "--tia-major-version",
+        "19",
+        "--profile",
+        "full",
+        "--allow-write"
+      ],
       "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v19"
     },
     "20": {
       "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v20\\TiaMcpServer.exe",
-      "args": ["--tia-major-version", "20", "--profile", "full", "--allow-write"],
+      "args": [
+        "--tia-major-version",
+        "20",
+        "--profile",
+        "full",
+        "--allow-write"
+      ],
       "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v20"
     },
     "21": {
       "exe": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21\\TiaMcpServer.exe",
-      "args": ["--tia-major-version", "21", "--profile", "full", "--allow-write"],
+      "args": [
+        "--tia-major-version",
+        "21",
+        "--profile",
+        "full",
+        "--allow-write"
+      ],
       "cwd": "C:\\ruta\\a\\TIA_Portal_Openness_MCP\\runtime\\v21"
     }
   },

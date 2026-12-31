@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.9.0-blue" alt="Versión 0.9.0">
+  <img src="https://img.shields.io/badge/version-0.10.0-blue" alt="Versión 0.10.0">
   <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V21-orange" alt="TIA Portal V19 y V21">
   <img src="https://img.shields.io/badge/licencia-MIT-green" alt="Licencia MIT">
   <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4" alt="C# .NET Framework 4.8">
@@ -21,7 +21,7 @@
 > **V20 no está incluido.** El repositorio y el instalador solo distribuyen los paquetes del Add-In para **V19 y V21**. El objetivo V20 está preparado en el código y el manifiesto, pero **no hay un `.addin` V20 precompilado**; para usarlo hace falta TIA Portal V20 con su SDK de Add-In y el runtime MCP V20. Detalles en [Compatibilidad con versiones de TIA](#compatibilidad-con-versiones-de-tia).
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.9.0.exe"><strong>Instalador</strong></a> ·
+  <a href="installer/dist/TIAgentAI-Setup-0.10.0.exe"><strong>Instalador</strong></a> ·
   <a href="README_EN.md">English README</a> ·
   <a href="docs/MANUAL_USUARIO_ES.md">Manual de usuario (ES)</a> ·
   <a href="docs/USER_MANUAL_EN.md">User manual (EN)</a> ·
@@ -32,11 +32,11 @@
 
 ## Qué es
 
-**TIAgent AI** es un Add-In para **TIA Portal V19 y V21** que abre una ventana de chat dentro de la propia estación de ingeniería. La ventana habla con un **gateway local** que conecta con **DeepSeek, Claude, OpenAI o Gemini** y con el servidor **TIA Portal Openness MCP**. El agente puede consultar el proyecto abierto, crear o modificar bloques SCL/LAD/DB, etiquetas, UDTs y archivos SCL externos, compilar y guardar.
+**TIAgent AI** es un Add-In para **TIA Portal V19 y V21** que abre una ventana de chat dentro de la propia estación de ingeniería. La ventana habla con un **gateway local** que conecta con **DeepSeek, Claude, OpenAI, Gemini, Ollama o LM Studio** y con el servidor **TIA Portal Openness MCP**. El agente puede consultar el proyecto abierto, crear o modificar bloques SCL/LAD/DB, etiquetas, UDTs y archivos SCL externos, compilar y guardar.
 
 El Add-In no accede directamente a Openness: delega en el gateway y en el servidor MCP. Así el modelo trabaja con una lista curada de herramientas y todo el tráfico local queda en `127.0.0.1`.
 
-> Versión de este repositorio: **0.9.0**<br>
+> Versión de este repositorio: **0.10.0**<br>
 > Probado con: **TIA Portal V21** (Windows 10/11) y un proyecto S7-1200 1214C.<br>
 > V19: paquete compilado y publicado con su SDK; ventana validada en host .NET Framework con el ensamblado V19.<br>
 > **V20 no incluido**: objetivo de compilación preparado; requiere TIA Portal V20 (SDK de Add-In) para generar y probar el paquete y el runtime MCP V20.<br>
@@ -45,7 +45,7 @@ El Add-In no accede directamente a Openness: delega en el gateway y en el servid
 ## Instalador Windows
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.9.0.exe"><strong>Descargar TIAgentAI-Setup-0.9.0.exe</strong></a>
+  <a href="installer/dist/TIAgentAI-Setup-0.10.0.exe"><strong>Descargar TIAgentAI-Setup-0.10.0.exe</strong></a>
 </p>
 
 El instalador es un asistente de Windows para instalar el Add-In y el gateway sin escribir comandos ni copiar archivos:
@@ -99,10 +99,14 @@ El diálogo de configuración permite cambiar proveedor, clave, URL, modelos y m
 
 <p align="center"><em>Exportación Git: snapshot, diff contra HEAD y commit opcional de la carpeta exportada.</em></p>
 
+<p align="center"><img src="docs/screenshots/tia-local.png" alt="Proveedor local Ollama" width="430"></p>
+
+<p align="center"><em>Proveedor local: Ollama y LM Studio no necesitan clave; las claves de proveedores remotos se cifran con DPAPI.</em></p>
+
 ## Características
 
 - Chat en ventana WinForms nativa, con **streaming SSE**, volcado por lotes y auto-scroll estable.
-- Proveedores: **DeepSeek**, **Claude (Anthropic)**, **OpenAI (GPT)** y **Gemini (Google)**; endpoints, claves y modelos editables.
+- Proveedores: **DeepSeek**, **Claude (Anthropic)**, **OpenAI (GPT)**, **Gemini (Google)**, **Ollama** y **LM Studio**; endpoints, claves y modelos editables.
 - **Modo solo lectura por defecto**. Las herramientas de escritura piden aprobación; la opción «Permitir cambios en el proyecto (con confirmación)» habilita el modo escritura.
 - **Aprobaciones** con herramienta y argumentos, pestaña **Vista previa** (dry-run o diff) y opción de recordar la herramienta durante la conversación.
 - **Cambios seguros**: checkpoint automático antes de cada escritura (bloques XML y `.s7dcl` en V20+, tipos, tablas de etiquetas y archivo `.zap`), diff posterior en el chat y botón **Deshacer último cambio**.
@@ -112,7 +116,8 @@ El diálogo de configuración permite cambiar proveedor, clave, URL, modelos y m
 - **Biblioteca de plantillas**: seis FB parametrizados (arranque de motor, válvula, PID discreto simple, alarma, máquina de estados y modos), con formulario, vista previa SCL, aprobación, importación `.s7dcl`, compilación y checkpoint.
 - **Git y trazabilidad**: botón Git para exportar bloques `.s7dcl`/XML, tipos y tablas de etiquetas a un repositorio, comparar con HEAD, preparar `git add` y crear un commit opcional sin hacer push.
 - **HMI de solo lectura**: el agente puede consultar pantallas, tags, conexiones y alarmas HMI; la documentación incluye una sección HMI y hojas propias en XLSX. La escritura HMI no está expuesta todavía porque el MCP no permite restaurar automáticamente todos sus objetos.
-- Ajustes de proveedor desde el propio Add-In: clave API, URL, modelos y modelo por defecto.
+- **Privacidad y modelos locales**: Ollama y LM Studio se conectan a su endpoint local sin clave; las claves API se cifran con DPAPI (Windows); las aprobaciones y resultados de herramientas se registran en local y el botón **Registro** los muestra.
+- Ajustes de proveedor desde el propio Add-In: clave API, URL, modelos y modelo por defecto, incluidos los proveedores locales sin clave.
 - Catálogo curado de herramientas: consulta, importación, generación, compilación y guardado. Sin descargas a PLC, online, borrado, apertura/cierre de proyecto, hardware, escritura HMI ni release. La lectura HMI sí está disponible.
 - Gateway local sin dependencias npm (solo Node.js) que enlaza el Add-In con **TIA Portal Openness MCP**.
 - **Una instancia de gateway por versión de TIA** (V21: 47821, V19: 47831, V20: 47832), con configuración de claves compartida.
@@ -225,8 +230,9 @@ El gateway lo crea en el primer arranque con la configuración por defecto. Los 
 
 | Ajuste | Dónde | Notas |
 |---|---|---|
-| Proveedor y modelo | ventana del Add-In o `config.json` | DeepSeek, Claude, OpenAI y Gemini vienen predefinidos; endpoints y modelos son editables. |
-| Clave API | «Configurar claves» o variables de entorno | `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`. Si la guardas desde la ventana queda en texto plano en `config.json`. |
+| Proveedor y modelo | ventana del Add-In o `config.json` | DeepSeek, Claude, OpenAI y Gemini vienen predefinidos; Ollama y LM Studio están disponibles como proveedores locales. Endpoints y modelos son editables. |
+| Clave API | «Configurar claves» o variables de entorno | `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`. Si la guardas desde la ventana se cifra con DPAPI en `config.json`; los proveedores locales no necesitan clave. |
+| Registro de auditoría | botón **Registro** o `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl` | Aprobaciones, decisiones y resultados de herramientas; enmascara claves y argumentos sensibles. |
 | TIA Portal Openness MCP | `tiaMcpVersions` en `config.json` | El instalador rellena una entrada por versión. `tiaMcp` es el objeto antiguo de compatibilidad para V21. |
 | Versión de TIA | `tiaVersion` y `TIAGENT_AI_TIA_VERSION` | El Add-In pasa su versión al gateway; `tiaVersion` es el valor por defecto cuando se arranca a mano. |
 | Puertos | `port` y `portsByTiaVersion` | V21: 47821, V19: 47831, V20: 47832. Solo se escucha en `127.0.0.1`. |
@@ -245,20 +251,21 @@ node scripts\install-config.js "C:\ruta\a\TIA_Portal_Openness_MCP"
 - Sin autenticación entre Add-In y gateway: es una herramienta para un único usuario en su PC.
 - Las escrituras requieren **aprobación explícita** en la ventana, y cada herramienta muestra sus argumentos.
 - El modo por defecto es **solo lectura**.
-- Las claves API pueden guardarse en texto plano en `config.json`; para producción/equipos compartidos usa variables de entorno.
+- En Windows las claves API se cifran con DPAPI del usuario actual en `config.json`. Si copias el archivo a otro usuario/equipo no se pueden descifrar; vuelve a introducir las claves. Las variables de entorno siguen siendo una alternativa para equipos compartidos.
 - El Add-In y el instalador `.exe` no están firmados. TIA y Windows SmartScreen pueden mostrar avisos; instálalos solo desde una fuente que controles.
-- El LLM recibe las consultas y los resultados de las herramientas que se le envían. No pegues secretos que no quieras compartir con el proveedor.
+- El LLM recibe las consultas y los resultados de las herramientas que se le envían. No pegues secretos que no quieras compartir con el proveedor. Con Ollama o LM Studio el tráfico del modelo va al endpoint local que configures.
+- El registro de auditoría es local; puede contener nombres de proyecto, herramientas y resúmenes de argumentos/resultados. Revísalo antes de compartirlo. La indexación semántica de documentación local y la escritura HMI siguen pendientes.
 - Están excluidas las herramientas de descarga/online, borrado, apertura/cierre/creación de proyecto, hardware, escritura HMI y release. La lectura HMI (pantallas, tags, conexiones y alarmas) sí está expuesta.
 
 ## Estado y pruebas
 
-- **Instalador .exe**: probado en modo silencioso en el equipo de desarrollo; detectó V19/V21, Node.js 25.8.1 y el MCP configurado, actualizó Add-In/gateway a 0.9.0 y conservó la clave DeepSeek. También se validó el asistente en su página MCP.
+- **Instalador .exe**: probado en modo silencioso en el equipo de desarrollo; detectó V19/V21, Node.js 25.8.1 y el MCP configurado, actualizó Add-In/gateway a 0.10.0 y conservó la clave DeepSeek. También se validó el asistente en su página MCP.
 - **Gateway V21 real**: arrancado con el motor MCP V21; `connected: true`, proyecto abierto y proveedores DeepSeek/Claude/OpenAI/Gemini. La selección de versión y los puertos se probaron con configuración real.
 - **Ventana V21**: validada con el gateway real y TIA V21; logo correcto, OpenAI presente, streaming simulado de 80 fragmentos con auto-scroll y búfer vacío.
 - **Ventana V19**: el ensamblado compilado con el SDK V19 se cargó en un host .NET Framework 4.8; validados el puerto 47831, los proveedores y el streaming simulado.
 - **V20**: no compilado ni probado en este entorno (TIA V20 no está instalado). El build está preparado para generar el paquete cuando se ejecute con su SDK; el instalador `.exe` no lo incluye.
 - **OpenAI**: proveedor configurado, visible en la UI y con el endpoint/modelos ChatGPT; no se realizó una llamada real a OpenAI en el entorno de pruebas (no había clave).
-- **Gateway**: la suite de integración con LLM simulado y MCP real contiene 7 escenarios de chat y añade auditoría de solo lectura, vista previa/diff, rollback de archivo, documentación automática, vista previa de plantilla, exportación Git y lectura/documentación HMI (validada en una copia con WinCC Unified). Pruebas unitarias: `gateway\test\unit.js`. En una copia del proyecto se validó por separado el ciclo crear etiqueta → diff → rollback con verificación. Para reproducirla:
+- **Gateway**: la suite de integración con LLM simulado y MCP real contiene 7 escenarios de chat y añade auditoría de solo lectura, vista previa/diff, rollback de archivo, documentación automática, vista previa de plantilla, exportación Git, lectura/documentación HMI (validada en una copia con WinCC Unified) y registro de auditoría. Pruebas unitarias: 15/15 en `gateway\test\unit.js`. En una copia del proyecto se validó por separado el ciclo crear etiqueta → diff → rollback con verificación. Para reproducirla:
 
 ```powershell
 .\test\run-integration.ps1 -TiaMcpExe "C:\ruta\a\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
@@ -290,7 +297,7 @@ TIAGent-AI/
 │  ├─ preflight.ps1                    Detección de TIA, Node y MCP
 │  ├─ build-installer.ps1              Compila el instalador
 │  ├─ INFO_AFTER.txt                   Texto de finalización
-│  └─ dist/TIAgentAI-Setup-0.9.0.exe   Instalador
+│  └─ dist/TIAgentAI-Setup-0.10.0.exe   Instalador
 ├─ test/                                Lanzador de integración y configuración mock
 ├─ docs/                                  Manuales ES/EN, capturas y GIFs
 ├─ install.ps1
@@ -331,7 +338,7 @@ node server.js
 - El servidor **TIA Portal Openness MCP** es una dependencia separada; no se redistribuye.
 - **V20**: el paquete precompilado no está en el repositorio y el instalador `.exe` no lo incluye; hay que generarlo donde esté el SDK de V20. El soporte de su API de menú con iconos está preparado, pero no se ha probado en TIA V20.
 - **V19**: la API de menú no permite iconos; la entrada del menú es texto. La ventana y el ensamblado se validaron, pero el menú completo no se abrió dentro de TIA V19 en el entorno de desarrollo.
-- **Rollback 0.9.0**: no está soportado en proyectos con software units; no incluye el contenido de fuentes externas de TIA (esas herramientas no se exponen); las carpetas vacías nuevas pueden quedar en el árbol. El `.zap` completo permite recuperación manual.
+- **Rollback 0.10.0**: no está soportado en proyectos con software units; no incluye el contenido de fuentes externas de TIA (esas herramientas no se exponen); las carpetas vacías nuevas pueden quedar en el árbol. El `.zap` completo permite recuperación manual.
 - Para OpenAI, los modelos de razonamiento que exigen `max_completion_tokens` (en lugar de `max_tokens`) no están soportados por la configuración por defecto; los modelos iniciales GPT-4.1/4o sí. Puedes editar los modelos o adaptar el gateway.
 - Las herramientas disponibles y el comportamiento de «solo lectura» dependen de la política del gateway; no están pensadas para PLC en producción ni para descargas online.
 

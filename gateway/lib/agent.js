@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { apiKeyFor } = require('./config');
 const policy = require('./toolPolicy');
 const { buildPreview } = require('./preview');
+const { summarizeArgs } = require('./auditTrail');
 
 const MAX_USER_TURNS = 24;
 
@@ -40,7 +41,7 @@ function parseSseDataLine(line) {
  */
 async function streamCompletion(provider, model, messages, tools, emit, signal, maxTokens) {
   const key = apiKeyFor(provider);
-  if (!key) {
+  if (!key && provider.requiresApiKey !== false) {
     const err = new Error('Falta la clave API del proveedor ' + (provider.label || '') + '. Configúrala en "Configurar claves".');
     err.code = 'NO_API_KEY';
     throw err;
@@ -57,8 +58,7 @@ async function streamCompletion(provider, model, messages, tools, emit, signal, 
   const headers = Object.assign({
     'Content-Type': 'application/json',
     'Accept': 'text/event-stream',
-    'Authorization': 'Bearer ' + key,
-  }, provider.extraHeaders || {});
+  }, key ? { 'Authorization': 'Bearer ' + key } : {}, provider.extraHeaders || {});
 
   let res;
   try {
@@ -189,7 +189,7 @@ function buildSystemPrompt(session, tia) {
   lines.push('Estado actual:');
   lines.push('- TIA Portal: ' + (connected ? 'conectado' : 'NO conectado / no disponible') + (project ? '; proyecto abierto: "' + project + '"' : (connected ? '; no hay proyecto abierto' : '')));
   lines.push('- Modo: ' + (session.allowWrite ? 'ESCRITURA PERMITIDA. Las herramientas de escritura requieren aprobación del usuario (salvo que haya marcado "recordar"), y las de compilar/guardar están permitidas.' : 'SOLO LECTURA. No tienes herramientas de escritura; si el usuario pide un cambio, dile que marque "Permitir cambios en el proyecto" en esta ventana y lo pida de nuevo.'));
-  lines.push('- Perfil de herramientas: subconjunto curado de PLC. No hay descarga a PLC ni operaciones online. No hay cierre/apertura/creación de proyectos, borrado de bloques, hardware ni HMI.');
+  lines.push('- Perfil de herramientas: subconjunto curado. No hay descarga a PLC ni operaciones online. No hay cierre/apertura/creación de proyectos, borrado de bloques, hardware ni escritura HMI. La lectura HMI (pantallas, tags, conexiones y alarmas) sí está disponible.');
   lines.push('');
   lines.push('Reglas:');
   lines.push('1. No inventes el estado del proyecto: usa las herramientas para leerlo. Si no sabes un nombre, cifra o dirección, consúltalo.');
@@ -263,7 +263,12 @@ class Agent {
     this.log = logger || (() => {});
     this.options = options || {};
     this.checkpoints = this.options.checkpoints || null;
+    this.audit = this.options.audit || (() => {});
     this._verifiedTools = null;
+  }
+
+  _audit(entry) {
+    try { this.audit(entry); } catch (e) { /* el registro no debe romper el chat */ }
   }
 
   _toolDefs(allowWrite) {
@@ -304,6 +309,13 @@ class Agent {
     if (!provider) throw new Error('Proveedor desconocido: ' + providerId);
     const model = (opts.model || provider.defaultModel || '').trim();
     if (!model) throw new Error('No hay modelo seleccionado para ' + (provider.label || providerId));
+    const auditBase = {
+      session: session.id,
+      project: tiaStatus && tiaStatus.project ? tiaStatus.project : '',
+      mode: session.allowWrite ? 'write' : 'read',
+      provider: providerId,
+      model: model,
+    };
     const userMessage = String(opts.message || '');
     session.messages.push({ role: 'user', content: userMessage });
 
@@ -353,6 +365,7 @@ class Agent {
           args = {};
         }
         emit({ type: 'tool_call', id: tc.id, name: toolName, args: args });
+        this._audit(Object.assign({ type: 'tool_call', tool: toolName, args: summarizeArgs(args) }, auditBase));
 
         const toolDef = this.client.toolsByName.get(toolName);
         let toolResultText = '';
@@ -382,7 +395,9 @@ class Agent {
             } catch (e) {
               preview = 'No se pudo preparar la vista previa: ' + (e.message || e);
             }
+            this._audit(Object.assign({ type: 'approval_request', tool: toolName, args: summarizeArgs(args) }, auditBase));
             const decision = await this._requestApproval(session, toolName, args, emit, preview);
+            this._audit(Object.assign({ type: 'approval_result', tool: toolName, allow: Boolean(decision.allow), remember: Boolean(decision.remember) }, auditBase));
             emit({ type: 'approval_result', id: tc.id, tool: toolName, allow: decision.allow });
             if (!decision.allow) {
               allowed = false;
@@ -447,6 +462,13 @@ class Agent {
         const summary = String(toolResultText || '').replace(/\s+/g, ' ').slice(0, 500);
         emit({ type: 'tool_result', id: tc.id, name: toolName, ok: toolOk && !parseError && !toolResultText.startsWith('ERROR') && !toolResultText.startsWith('El usuario DENEGÓ'), summary: summary });
         if (changeEvent) emit(changeEvent);
+        this._audit(Object.assign({
+          type: 'tool_result',
+          tool: toolName,
+          ok: Boolean(toolOk) && !parseError,
+          summary: summary,
+          checkpointId: changeEvent && changeEvent.checkpointId ? changeEvent.checkpointId : '',
+        }, auditBase));
         session.messages.push({ role: 'tool', tool_call_id: tc.id, content: toolResultText || (toolOk ? '(sin salida)' : '(error)') });
       }
     }

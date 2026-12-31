@@ -219,6 +219,21 @@ async function scenario(name, opts) {
     await scenario('5. Solo lectura: tags (herramienta no-lite)', { mode: 'read', message: 'dame las tags', approve: true, expectTools: ['GetPlcTags'], expectToolOk: true });
     await scenario('6. Varias herramientas en un turno', { mode: 'read', message: 'haz varias comprobaciones', approve: true, expectTools: ['GetProjectTree', 'GetSoftwareTree'], expectToolOk: true });
     await scenario('7. Escritura denegada', { mode: 'write', message: 'crea otro archivo scl', approve: false, expectTools: ['WritePlcSclSourceFile'], expectApproval: 'WritePlcSclSourceFile' });
+    console.log('\n=== Registro de auditoría ===');
+    try {
+      const auditLog = await get('/api/audit-log?limit=500');
+      const entries = Array.isArray(auditLog.entries) ? auditLog.entries : [];
+      const approvalResults = entries.filter((e) => e.type === 'approval_result').length;
+      const toolResults = entries.filter((e) => e.type === 'tool_result').length;
+      const writes = entries.filter((e) => e.type === 'approval_result' && e.allow === true).length;
+      const auditOk = Boolean(auditLog && auditLog.ok && approvalResults > 0 && toolResults > 0 && writes > 0 && auditLog.file);
+      console.log('auditoría:', auditOk ? ('ok · ' + entries.length + ' entradas · ' + approvalResults + ' decisiones · ' + toolResults + ' resultados') : 'sin entradas de aprobación/resultados');
+      console.log(auditOk ? 'ESCENARIO OK' : 'CHECK FALLIDOS: el registro de auditoría no recogió las aprobaciones');
+      if (!auditOk) failures++;
+    } catch (e) {
+      failures++;
+      console.log('CHECK FALLIDOS: auditoría: ' + (e.message || e));
+    }
   } catch (e) {
     failures++;
     console.error('\nFALLO GENERAL:', e && e.stack ? e.stack : e);

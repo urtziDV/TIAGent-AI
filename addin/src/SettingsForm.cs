@@ -137,7 +137,7 @@ namespace TIAgentAI
             root.Controls.Add(_defaultModelBox, 1, 6);
 
             Label hint = new Label();
-            hint.Text = "Las claves se guardan solo en este equipo, en config.json de TIAgent AI. No se envían a Siemens; sí al proveedor cuando conversas con él. Deja la clave vacía para conservar la actual.";
+            hint.Text = "Las claves se guardan cifradas con DPAPI (Windows) en config.json; solo salen hacia el proveedor que elijas. Deja la clave vacía para conservar la actual. Ollama y LM Studio no necesitan clave: el modelo debe estar cargado en el servidor local.";
             hint.AutoSize = true;
             hint.MaximumSize = new Size(600, 0);
             hint.ForeColor = Color.FromArgb(71, 85, 105);
@@ -225,12 +225,19 @@ namespace TIAgentAI
             _baseUrlBox.Text = p.BaseUrl ?? "";
             _modelsBox.Text = string.Join(", ", p.Models.ToArray());
             _defaultModelBox.Text = p.DefaultModel ?? "";
+            _keyBox.Enabled = p.RequiresApiKey && !_clearKeyCheck.Checked;
+            _clearKeyCheck.Enabled = p.RequiresApiKey;
             UpdateKeyStatus(p);
         }
 
         private void UpdateKeyStatus(ProviderInfo p)
         {
-            if (_clearKeyCheck.Checked)
+            if (p != null && !p.RequiresApiKey)
+            {
+                _keyStatus.Text = "No requiere clave (modelo local)";
+                _keyStatus.ForeColor = Color.FromArgb(71, 85, 105);
+            }
+            else if (_clearKeyCheck.Checked)
             {
                 _keyStatus.Text = "Se borrará al guardar";
                 _keyStatus.ForeColor = Color.FromArgb(185, 28, 28);
@@ -249,8 +256,9 @@ namespace TIAgentAI
 
         private void ClearKey_CheckedChanged(object sender, EventArgs e)
         {
-            _keyBox.Enabled = !_clearKeyCheck.Checked;
-            UpdateKeyStatus(Current());
+            ProviderInfo current = Current();
+            _keyBox.Enabled = !_clearKeyCheck.Checked && (current == null || current.RequiresApiKey);
+            UpdateKeyStatus(current);
         }
 
         private async Task SaveAsync()
@@ -286,8 +294,8 @@ namespace TIAgentAI
             body["baseUrl"] = baseUrl;
             body["models"] = models;
             body["defaultModel"] = defaultModel;
-            body["clearKey"] = clearKey;
-            if (!clearKey && newKey.Length > 0) body["apiKey"] = newKey;
+            body["clearKey"] = p.RequiresApiKey && clearKey;
+            if (p.RequiresApiKey && !clearKey && newKey.Length > 0) body["apiKey"] = newKey;
 
             _saveButton.Enabled = false;
             try

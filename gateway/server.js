@@ -14,8 +14,9 @@ const { auditProject } = require('./lib/audit');
 const { generateDocumentation } = require('./lib/documentation');
 const { metadata: templateMetadata, buildTemplatePlan, listSoftware } = require('./lib/templates');
 const { gitInfo, exportToGit } = require('./lib/gitExport');
+const auditTrail = require('./lib/auditTrail');
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -54,7 +55,10 @@ const checkpoints = new CheckpointManager(tiaClient, {
   tiaVersion: activeTiaVersion,
   retention: config.checkpointRetention || 20,
 });
-const agent = new Agent(tiaClient, config, log, { checkpoints: checkpoints });
+const agent = new Agent(tiaClient, config, log, {
+  checkpoints: checkpoints,
+  audit: (entry) => auditTrail.record(entry),
+});
 
 let tiaState = { connected: false, running: false, project: '', count: 0, reason: 'Aún sin comprobar' };
 let tiaCheckedAt = 0;
@@ -141,6 +145,7 @@ function currentConfigPayload() {
     tia: tiaState,
     logFile: LOG_FILE,
     configFile: CONFIG_FILE,
+    auditFile: auditTrail.AUDIT_FILE,
   };
 }
 
@@ -395,6 +400,17 @@ async function handleApi(req, res, url) {
     } finally {
       session.busy = false;
     }
+  }
+
+  if (method === 'GET' && pathname === '/api/audit-log') {
+    const limit = url.searchParams ? Number(url.searchParams.get('limit') || 100) : 100;
+    const entries = auditTrail.readRecent(limit);
+    return sendJson(res, 200, {
+      ok: true,
+      file: auditTrail.AUDIT_FILE,
+      entries: entries,
+      text: auditTrail.formatText(entries),
+    });
   }
 
   if (method === 'POST' && pathname === '/api/audit') {

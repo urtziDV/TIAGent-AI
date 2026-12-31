@@ -50,6 +50,7 @@ namespace TIAgentAI
         private Button _documentButton;
         private Button _templateButton;
         private Button _gitButton;
+        private Button _auditLogButton;
         private CheckBox _allowWriteCheck;
         private TextBox _input;
         private Label _statusLabel;
@@ -340,6 +341,11 @@ namespace TIAgentAI
             _gitButton.Location = new Point(560, 84);
             _gitButton.Click += async delegate { await OpenGitAsync(); };
             header.Controls.Add(_gitButton);
+
+            _auditLogButton = MakeButton("Registro", 90);
+            _auditLogButton.Location = new Point(650, 84);
+            _auditLogButton.Click += async delegate { await OpenAuditLogAsync(); };
+            header.Controls.Add(_auditLogButton);
 
             _allowWriteCheck = new CheckBox();
             _allowWriteCheck.Text = "Permitir cambios en el proyecto (con confirmación)";
@@ -709,6 +715,7 @@ namespace TIAgentAI
             if (_documentButton != null) _documentButton.Enabled = enabled;
             if (_templateButton != null) _templateButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
             if (_gitButton != null) _gitButton.Enabled = enabled && _tiaConnected;
+            if (_auditLogButton != null) _auditLogButton.Enabled = enabled;
         }
 
         private void SetStatus(string text)
@@ -1320,6 +1327,33 @@ namespace TIAgentAI
                 }
             }
             if (!_closing) await RefreshStatusOnlyAsync();
+        }
+
+        private async Task OpenAuditLogAsync()
+        {
+            if (_busy || !_uiReady) return;
+            SetBusy(true);
+            try
+            {
+                Dictionary<string, object> res = await _gateway.GetAuditLogAsync(80);
+                string text = JsonUtil.Str(res, "text", "");
+                if (string.IsNullOrEmpty(text)) text = "El registro de auditoría está vacío.";
+                AppendReport("Registro de auditoría", text, true);
+                SetStatus("Registro de auditoría cargado.");
+            }
+            catch (Exception ex)
+            {
+                AddInLog.Write("OpenAuditLogAsync error: " + ex);
+                AppendError("No se pudo leer el registro de auditoría: " + ex.Message);
+            }
+            finally
+            {
+                if (!_closing)
+                {
+                    FlushAssistantText();
+                    SetBusy(false);
+                }
+            }
         }
 
         private async Task OpenGitAsync()

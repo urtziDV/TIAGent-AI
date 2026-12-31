@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -184,11 +184,14 @@ namespace TIAgentAI
         public string DefaultModel { get; set; }
         public string ApiKeyEnv { get; set; }
         public bool HasKey { get; set; }
+        public bool RequiresApiKey { get; set; }
+        public bool Local { get; set; }
         public List<string> Models { get; set; }
 
         public ProviderInfo()
         {
             Models = new List<string>();
+            RequiresApiKey = true;
         }
 
         public static ProviderInfo FromDict(Dictionary<string, object> d)
@@ -200,6 +203,8 @@ namespace TIAgentAI
             p.DefaultModel = JsonUtil.Str(d, "defaultModel", "");
             p.ApiKeyEnv = JsonUtil.Str(d, "apiKeyEnv", "");
             p.HasKey = JsonUtil.Bool(d, "hasKey", false);
+            p.RequiresApiKey = JsonUtil.Bool(d, "requiresApiKey", true);
+            p.Local = JsonUtil.Bool(d, "local", false);
             p.Models = JsonUtil.StringList(d != null && d.ContainsKey("models") ? d["models"] : null);
             if (string.IsNullOrWhiteSpace(p.DefaultModel) && p.Models.Count > 0) p.DefaultModel = p.Models[0];
             return p;

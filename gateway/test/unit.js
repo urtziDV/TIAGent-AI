@@ -11,6 +11,9 @@ const { buildXlsx } = require('../lib/xlsx');
 const { renderMarkdown, renderHtml, ioDirection } = require('../lib/documentation');
 const { metadata, findTemplate, normalizeParams, buildScl, buildDcl } = require('../lib/templates');
 const policy = require('../lib/toolPolicy');
+const secretStore = require('../lib/secretStore');
+const auditTrail = require('../lib/auditTrail');
+const configDefaults = require('../lib/config').DEFAULT_CONFIG;
 
 const tests = [];
 function test(name, fn) { tests.push({ name: name, fn: fn }); }
@@ -177,6 +180,39 @@ test('las fuentes externas no se exponen en modo seguro', () => {
   assert.strictEqual(policy.isExposed('GetHmiScreens', false), true);
   assert.strictEqual(policy.isExposed('GetHmiTagDetails', false), true);
   assert.strictEqual(policy.isExposed('EnsureUnifiedHmiTag', true), false);
+});
+
+test('secretos: DPAPI guarda y recupera sin dejar la clave en claro', () => {
+  if (process.platform !== 'win32') return;
+  const value = 'sk-unit-test-secret';
+  const stored = secretStore.protectSecret(value);
+  assert(stored.startsWith('dpapi:'));
+  assert(!stored.includes(value));
+  assert.strictEqual(secretStore.unprotectSecret(stored), value);
+  assert.strictEqual(secretStore.protectSecret(stored), stored);
+});
+
+test('auditoría: resume, enmascara claves y formatea aprobaciones', () => {
+  const s = auditTrail.summarizeArgs({ apiKey: 'secreto', code: 'x'.repeat(700), nested: { token: 't' } });
+  assert.strictEqual(s.apiKey, '***');
+  assert.strictEqual(s.nested.token, '***');
+  assert(s.code.length < 700);
+  const text = auditTrail.formatText([
+    { ts: '2026-01-01T00:00:00.000Z', type: 'approval_result', project: 'P', mode: 'write', provider: 'mock', tool: 'SetPlcTag', allow: true },
+    { ts: '2026-01-01T00:00:01.000Z', type: 'tool_result', tool: 'SetPlcTag', ok: true, summary: 'ok', checkpointId: 'cp1' },
+  ]);
+  assert(text.includes('approval_result'));
+  assert(text.includes('permitido=sí'));
+  assert(text.includes('cp1'));
+});
+
+test('proveedores locales: Ollama y LM Studio no requieren clave', () => {
+  assert.strictEqual(configDefaults.providers.ollama.local, true);
+  assert.strictEqual(configDefaults.providers.ollama.requiresApiKey, false);
+  assert.strictEqual(configDefaults.providers.lmstudio.local, true);
+  assert.strictEqual(configDefaults.providers.lmstudio.requiresApiKey, false);
+  assert(/^http:\/\/127\.0\.0\.1:11434\/v1$/.test(configDefaults.providers.ollama.baseUrl));
+  assert(/^http:\/\/127\.0\.0\.1:1234\/v1$/.test(configDefaults.providers.lmstudio.baseUrl));
 });
 
 (async () => {

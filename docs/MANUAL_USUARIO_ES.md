@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.9.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.10.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -28,7 +28,7 @@ Por defecto el agente está en **solo lectura**. Para que escriba hay que marcar
 - Windows 10/11.
 - **Node.js 18+** (probado con 25.8.1). El gateway no necesita `npm install`.
 - **TIA Portal Openness MCP** con el runtime de la versión que vayas a usar (`TiaMcpServer.exe`), por ejemplo [urtziDV/TIA_Portal_Openness_MCP](https://github.com/urtziDV/TIA_Portal_Openness_MCP). No se incluye en este repositorio.
-- Una clave API del proveedor que vayas a usar (DeepSeek, Anthropic, OpenAI o Google) o su variable de entorno.
+- Una clave API del proveedor que vayas a usar (DeepSeek, Anthropic, OpenAI o Google) o su variable de entorno, o un servidor local Ollama/LM Studio con un modelo cargado.
 - Para usar el instalador `.exe`: Node.js 18+ y el runtime de TIA Portal Openness MCP de tu versión ya instalados; el asistente los detecta pero no los incluye. El paquete V20 tampoco está incluido (requiere su SDK).
 - Solo si vas a compilar el Add-In: TIA Portal de esa versión con su SDK de Add-In:
   - V19: `Portal V19\PublicAPI\V19.AddIn` (API monolítica).
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.9.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.10.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -126,7 +126,7 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
    - **Nuevo chat** y **Configurar claves**;
    - la casilla **Permitir cambios en el proyecto (con confirmación)**;
    - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
-   - los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas** y **Git**.
+- los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas**, **Git** y **Registro**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
 6. Escribe la consulta y pulsa **Enviar** (o `Ctrl+Enter`).
 
@@ -134,14 +134,14 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
 
 En **Configurar claves**:
 
-- **Proveedor**: DeepSeek, Claude, OpenAI o Gemini.
-- **Clave API**: se guarda en el gateway. El campo está oculto; déjalo vacío para conservar la clave actual.
+- **Proveedor**: DeepSeek, Claude, OpenAI, Gemini, Ollama o LM Studio.
+- **Clave API**: se guarda cifrada con DPAPI en el gateway (salvo en los proveedores locales). El campo está oculto; déjalo vacío para conservar la clave actual.
 - **Borrar la clave guardada**: elimina la clave de ese proveedor.
 - **Base URL**: endpoint compatible con OpenAI. Normalmente no hace falta cambiarla.
 - **Modelos**: lista separada por comas; se usan para el desplegable de modelos.
 - **Modelo por defecto**: el que se selecciona al abrir.
 
-La clave se guarda en `%APPDATA%\TIAgentAI\config.json` en texto plano si la introduces desde la interfaz. Para equipos compartidos es preferible usar variables de entorno:
+En Windows la clave se cifra con DPAPI del usuario actual al guardarla en `%APPDATA%\TIAgentAI\config.json`. Si el archivo se copia a otro usuario o equipo no se puede descifrar; vuelve a escribir la clave. Las variables de entorno siguen siendo una alternativa para equipos compartidos:
 
 ```powershell
 setx DEEPSEEK_API_KEY  "sk-..."
@@ -245,6 +245,16 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 - **Límite:** la escritura HMI (crear pantallas, alarmas o bindings) no está expuesta todavía porque el MCP no ofrece una restauración automática y completa de todos los objetos HMI; no se activa una escritura que no se pueda deshacer.
 - PLCSIM V21 sigue pendiente de instalación en el entorno de validación; el punto 7 del roadmap no está cerrado.
 
+### 4.9. Modelos locales, claves y registro de auditoría
+
+- En **Configurar claves** aparecen **Ollama (local)** y **LM Studio (local)**. No necesitan clave API; el campo de clave se deshabilita.
+  - Ollama: `http://127.0.0.1:11434/v1`.
+  - LM Studio: `http://127.0.0.1:1234/v1`.
+- El servidor local debe estar arrancado y el modelo cargado. Cambia **Modelos** y **Modelo por defecto** por el nombre exacto que muestra el servidor (por ejemplo, `qwen2.5-coder:7b` o el modelo cargado en LM Studio). TIAgent AI no instala ni descarga modelos.
+- Las claves API de proveedores remotos se cifran con DPAPI (Windows, usuario actual) al guardarse en `config.json`. El archivo no contiene la clave en claro. Si se copia a otro usuario/equipo, hay que volver a introducirla.
+- **Registro** muestra las últimas entradas de `%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`: inicio de llamada, aprobaciones (permitida/denegada), resultado y checkpoint. Los argumentos se resumen y las claves se enmascaran. El registro es local y no se sube a ningún servidor.
+- El registro incluye las herramientas de solo lectura y las de escritura; sirve para revisar qué hizo el agente y qué aprobó el usuario.
+- La indexación semántica de documentación local y la escritura HMI siguen pendientes.
 ## 5. Configuración y rutas
 
 | Elemento | Ruta |
@@ -322,8 +332,9 @@ Endpoints usados:
 
 - El tráfico **Add-In ↔ gateway** es local (`127.0.0.1`), sin TLS ni autenticación. Es una herramienta de escritorio para un usuario.
 - El gateway inicia el servidor TIA Portal Openness MCP con `--allow-write`; la **política del gateway** filtra las herramientas que se ofrecen al modelo y las aprobaciones protegen las escrituras.
-- Las claves API no se incluyen en el repositorio; si las guardas en `config.json`, usa permisos de archivo adecuados y no compartas ese archivo.
-- Las peticiones y los resultados de herramientas se envían al proveedor del modelo. Revisa qué información es aceptable enviar.
+- Las claves API no se incluyen en el repositorio. En Windows se cifran con DPAPI del usuario actual en `config.json`; si el archivo se copia a otro usuario/equipo no se puede descifrar.
+- Las peticiones y los resultados de herramientas se envían al proveedor del modelo. Revisa qué información es aceptable enviar. Con Ollama o LM Studio el modelo se ejecuta en tu endpoint local.
+- El registro de auditoría es local (`%LOCALAPPDATA%\TIAgentAI\logs\audit.jsonl`) y puede contener nombres de proyecto, herramientas y resúmenes de argumentos/resultados; revísalo antes de compartirlo.
 - La ventana se ejecuta en un hilo STA propio dentro del proceso de Add-In de TIA; no bloquea la interfaz principal de TIA.
 - El Add-In no está firmado. La tarjeta Add-Ins muestra «Unsigned» y TIA pide confianza.
 - Las herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, escritura HMI y release están excluidas. La lectura HMI sí está expuesta.
@@ -356,7 +367,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.9.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.10.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 
