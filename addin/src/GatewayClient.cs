@@ -122,10 +122,11 @@ namespace TIAgentAI
             return await PostJsonAsync("api/settings", payload).ConfigureAwait(false);
         }
 
-        public async Task<Dictionary<string, object>> PostModeAsync(bool allowWrite)
+        public async Task<Dictionary<string, object>> PostModeAsync(string mode)
         {
             Dictionary<string, object> body = new Dictionary<string, object>();
-            body["allowWrite"] = allowWrite;
+            body["mode"] = mode;
+            body["allowWrite"] = mode != "read";
             return await PostJsonAsync("api/mode", body).ConfigureAwait(false);
         }
 

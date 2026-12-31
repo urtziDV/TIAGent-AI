@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.17.0-blue" alt="Version 0.17.0">
+  <img src="https://img.shields.io/badge/version-0.18.0-blue" alt="Version 0.18.0">
   <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V21-orange" alt="TIA Portal V19 and V21">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
   <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4" alt="C# .NET Framework 4.8">
@@ -21,7 +21,7 @@
 > **V20 is not included.** The repository and installer only ship the Add-In packages for **V19 and V21**. The V20 target is prepared in code and manifest, but **there is no prebuilt V20 `.addin`**; using it requires TIA Portal V20 with its Add-In SDK and the V20 MCP runtime. See [TIA version support](#tia-version-support).
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.17.0.exe"><strong>Installer</strong></a> ·
+  <a href="installer/dist/TIAgentAI-Setup-0.18.0.exe"><strong>Installer</strong></a> ·
   <a href="README.md">README en español</a> ·
   <a href="docs/USER_MANUAL_EN.md">User manual (EN)</a> ·
   <a href="docs/MANUAL_USUARIO_ES.md">Manual de usuario (ES)</a> ·
@@ -36,7 +36,7 @@
 
 The Add-In does not call Openness directly: it delegates to the gateway and the MCP server. That keeps the model behind a curated tool list and keeps all local traffic on `127.0.0.1`.
 
-> Repository version: **0.17.0**<br>
+> Repository version: **0.18.0**<br>
 > Tested with: **TIA Portal V21** (Windows 10/11), an S7-1200 1214C example project.<br>
 > V19: package compiled and published with its SDK; its window was validated in a .NET Framework host with the V19 assembly.<br>
 > **V20 not included**: the build target is prepared; it requires TIA Portal V20 (Add-In SDK) to generate and test the package, plus the V20 MCP runtime.<br>
@@ -45,7 +45,7 @@ The Add-In does not call Openness directly: it delegates to the gateway and the 
 ## Windows installer
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.17.0.exe"><strong>Download TIAgentAI-Setup-0.17.0.exe</strong></a>
+  <a href="installer/dist/TIAgentAI-Setup-0.18.0.exe"><strong>Download TIAgentAI-Setup-0.18.0.exe</strong></a>
 </p>
 
 The installer is a Spanish-language Windows wizard that installs the Add-In and gateway without typing commands or copying files:
@@ -99,6 +99,10 @@ The dedicated icon is shown in the window for all three versions. The context-me
 
 <p align="center"><em>Clean chat: tools appear as readable activity, not JSON; the full technical details remain available under Más > Show technical details.</em></p>
 
+<p align="center"><img src="docs/screenshots/tia-mode.png" alt="Modern access mode selector" width="760"></p>
+
+<p align="center"><em>Access mode selector: Read-only, Permission with confirmation and Full access. In Full access the agent applies changes without asking, while keeping checkpoints and undo.</em></p>
+
 | Provider settings (DeepSeek) | Write approval |
 |---|---|
 | <img src="docs/screenshots/tia-settings.png" alt="Provider settings" width="300"> | <img src="docs/screenshots/tia-approval.png" alt="Write approval dialog" width="330"> |
@@ -121,9 +125,9 @@ The settings dialog lets you change provider, key, URL, models and default model
 
 - Native WinForms chat window with **SSE streaming**, batched text flushing and stable auto-scroll.
 - Providers: **DeepSeek**, **Claude (Anthropic)**, **OpenAI (GPT)**, **Gemini (Google)**, **Ollama** and **LM Studio**; endpoints, keys and models are editable.
-- **Read-only by default**. Write tools ask for approval; the “Allow changes in the project (with confirmation)” checkbox enables write mode.
-- **Approval dialog** showing the tool and its arguments, a **Preview** tab (dry-run or diff) and a remember-for-this-conversation option.
-- **Safe changes**: automatic checkpoint before each write (XML and, on V20+, `.s7dcl` blocks, types, tag tables and a `.zap` archive), a post-write diff in the chat and an **Undo last change** button.
+- **Three access modes** in a modern dropdown: **Read-only** (does not modify the project), **Permission with confirmation** (asks approval before each write) and **Full access** (applies changes without asking, while keeping checkpoints and undo). Read-only by default.
+- **Approvals** in Permission with confirmation mode: tool and arguments, a **Preview** tab (dry-run or diff) and a remember-for-this-conversation option.
+- **Safe changes**: automatic checkpoint before each write (XML and, on V20+, `.s7dcl` blocks, types, tag tables and a `.zap` archive), a post-write diff available with **Show technical details** and an **Undo last change** button.
 - **Read-only project audit** from the **Audit** button: duplicate addresses, tags without comments, empty tables, inconsistent blocks and tag/type usage (heuristic).
 - **Context actions**: on a selected project-tree object, the TIAgent AI menu can explain it, find usages, document it, prepare tests or safely rename it.
 - **Automatic documentation**: the **Document** button exports I/O, tags, blocks, UDTs, textual references and code to Markdown, HTML or Excel `.xlsx`.
@@ -256,7 +260,7 @@ The gateway creates it with defaults on first run. Main settings:
 | TIA Portal Openness MCP | `tiaMcpVersions` in `config.json` | The installer fills one entry per version. `tiaMcp` is the legacy V21-compatible object. |
 | TIA version | `tiaVersion` and `TIAGENT_AI_TIA_VERSION` | The Add-In passes its version to the gateway; `tiaVersion` is the default when started manually. |
 | Ports | `port` and `portsByTiaVersion` | V21: 47821, V19: 47831, V20: 47832. Binds to `127.0.0.1` only. |
-| Write mode | “Permitir cambios...” checkbox | Current session only; read-only by default. |
+| Access mode | “Read-only / Permission with confirmation / Full access” selector | Kept in the gateway session; read-only by default. |
 
 Key-free example: [gateway/config.example.json](gateway/config.example.json). To inspect the configured engines and providers after installing:
 
@@ -280,7 +284,7 @@ node scripts\install-config.js "C:\path\to\TIA_Portal_Openness_MCP"
 
 ## Status and tests
 
-- **Installer .exe**: built for 0.17.0. Silent installation was validated with 0.14.1 (TIA closed), preserving the DeepSeek key; 0.17.0 could not be installed in this session because TIA Portal was open. The MCP page with the MCP detected and the warning with the MCP missing (opening the latest release) were validated.
+- **Installer .exe**: built for 0.18.0. Silent installation was validated with 0.14.1 (TIA closed), preserving the DeepSeek key; 0.18.0 could not be installed in this session because TIA Portal was open. The MCP page with the MCP detected and the warning with the MCP missing (opening the latest release) were validated.
 - **Real V21 gateway**: started with the V21 MCP engine; `connected: true`, open project and DeepSeek/Claude/OpenAI/Gemini providers. Version selection and ports were tested with the real configuration.
 - **Markdown**: rendering validated in a .NET host with lists, a table, code, history and segmented streaming without duplicates; V19 and V21 built.
 - **Voice**: button and tooltip verified; dictation started and stopped with the real Windows engine; phrases appended to the input; es-ES/en-US recognizers available; V19 and V21 built.
@@ -289,7 +293,7 @@ node scripts\install-config.js "C:\path\to\TIA_Portal_Openness_MCP"
 - **V19 window**: the assembly compiled with the V19 SDK loaded in a .NET Framework 4.8 host; port 47831, providers and simulated streaming validated.
 - **V20**: not compiled or tested on this machine (TIA V20 is not installed). The build is ready to generate the package when run with its SDK; the `.exe` installer does not include it.
 - **OpenAI**: provider configured, visible in the UI and set to the ChatGPT-compatible endpoint/models; no live OpenAI call was made in the test environment (no key).
-- **Gateway**: the integration suite with a mock LLM and real MCP covers 8 chat scenarios and adds a read-only audit, preview/diff, file rollback, automatic documentation, template preview, Git export, HMI reading/documentation (validated on a copy with WinCC Unified), audit logging, persistent history (restored after restarting the gateway) and local context (`SearchProjectContext`). Unit tests: 17/17 in `gateway\test\unit.js`. On a copy of the project, the create tag → diff → rollback cycle was validated separately with verification. Reproduce it with:
+- **Gateway**: the integration suite with a mock LLM and real MCP covers 8 chat scenarios and adds a read-only audit, preview/diff, file rollback, automatic documentation, template preview, Git export, HMI reading/documentation (validated on a copy with WinCC Unified), audit logging, persistent history (restored after restarting the gateway) and local context (`SearchProjectContext`). Unit tests: 18/18 in `gateway\test\unit.js`. On a copy of the project, the create tag → diff → rollback cycle was validated separately with verification. Reproduce it with:
 
 ```powershell
 .\test\run-integration.ps1 -TiaMcpExe "C:\path\to\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
@@ -321,7 +325,7 @@ TIAGent-AI/
 │  ├─ preflight.ps1                    TIA, Node and MCP detection
 │  ├─ build-installer.ps1              Builds the installer
 │  ├─ INFO_AFTER.txt                   Completion text
-│  └─ dist/TIAgentAI-Setup-0.17.0.exe   Installer
+│  └─ dist/TIAgentAI-Setup-0.18.0.exe   Installer
 ├─ test/                                Integration launcher and mock config
 ├─ docs/                                ES/EN manuals, screenshots and GIFs
 ├─ install.ps1
@@ -362,7 +366,7 @@ node server.js
 - **TIA Portal Openness MCP** is a separate dependency and is not redistributed.
 - **V20**: no prebuilt package is included and the `.exe` installer does not include it; build it where the V20 SDK is installed. The menu API with icons is prepared but has not been tested in TIA V20.
 - **V19**: the menu API does not support icons; the menu entry is text. The window and assembly were validated, but the full menu was not opened inside TIA V19 on the development machine.
-- **0.17.0 rollback**: not supported on projects with software units; it does not include TIA external-source contents (those tools are not exposed); newly created empty folders may remain. The full `.zap` can be restored manually.
+- **0.18.0 rollback**: not supported on projects with software units; it does not include TIA external-source contents (those tools are not exposed); newly created empty folders may remain. The full `.zap` can be restored manually.
 - For OpenAI, reasoning models that require `max_completion_tokens` instead of `max_tokens` are not supported by the default configuration; the initial GPT-4.1/4o models are. You can edit the models or adapt the gateway.
 - Available tools and read-only behavior depend on the gateway policy; this is not intended for production PLC downloads or online operations.
 

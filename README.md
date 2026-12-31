@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.17.0-blue" alt="Versión 0.17.0">
+  <img src="https://img.shields.io/badge/version-0.18.0-blue" alt="Versión 0.18.0">
   <img src="https://img.shields.io/badge/TIA%20Portal-V19_%7C_V21-orange" alt="TIA Portal V19 y V21">
   <img src="https://img.shields.io/badge/licencia-MIT-green" alt="Licencia MIT">
   <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4" alt="C# .NET Framework 4.8">
@@ -21,7 +21,7 @@
 > **V20 no está incluido.** El repositorio y el instalador solo distribuyen los paquetes del Add-In para **V19 y V21**. El objetivo V20 está preparado en el código y el manifiesto, pero **no hay un `.addin` V20 precompilado**; para usarlo hace falta TIA Portal V20 con su SDK de Add-In y el runtime MCP V20. Detalles en [Compatibilidad con versiones de TIA](#compatibilidad-con-versiones-de-tia).
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.17.0.exe"><strong>Instalador</strong></a> ·
+  <a href="installer/dist/TIAgentAI-Setup-0.18.0.exe"><strong>Instalador</strong></a> ·
   <a href="README_EN.md">English README</a> ·
   <a href="docs/MANUAL_USUARIO_ES.md">Manual de usuario (ES)</a> ·
   <a href="docs/USER_MANUAL_EN.md">User manual (EN)</a> ·
@@ -36,7 +36,7 @@
 
 El Add-In no accede directamente a Openness: delega en el gateway y en el servidor MCP. Así el modelo trabaja con una lista curada de herramientas y todo el tráfico local queda en `127.0.0.1`.
 
-> Versión de este repositorio: **0.17.0**<br>
+> Versión de este repositorio: **0.18.0**<br>
 > Probado con: **TIA Portal V21** (Windows 10/11) y un proyecto S7-1200 1214C.<br>
 > V19: paquete compilado y publicado con su SDK; ventana validada en host .NET Framework con el ensamblado V19.<br>
 > **V20 no incluido**: objetivo de compilación preparado; requiere TIA Portal V20 (SDK de Add-In) para generar y probar el paquete y el runtime MCP V20.<br>
@@ -45,7 +45,7 @@ El Add-In no accede directamente a Openness: delega en el gateway y en el servid
 ## Instalador Windows
 
 <p align="center">
-  <a href="installer/dist/TIAgentAI-Setup-0.17.0.exe"><strong>Descargar TIAgentAI-Setup-0.17.0.exe</strong></a>
+  <a href="installer/dist/TIAgentAI-Setup-0.18.0.exe"><strong>Descargar TIAgentAI-Setup-0.18.0.exe</strong></a>
 </p>
 
 El instalador es un asistente de Windows para instalar el Add-In y el gateway sin escribir comandos ni copiar archivos:
@@ -99,6 +99,10 @@ El icono propio aparece en la ventana en las tres versiones. La acción del men�
 
 <p align="center"><em>Chat limpio: las herramientas aparecen como actividad legible, no como JSON; los detalles técnicos completos quedan disponibles en Más > Mostrar detalles técnicos.</em></p>
 
+<p align="center"><img src="docs/screenshots/tia-mode.png" alt="Selector moderno de modo de acceso" width="760"></p>
+
+<p align="center"><em>Selector de modo de acceso: Solo lectura, Permiso con confirmación y Acceso completo. En Acceso completo el agente aplica cambios sin preguntar, manteniendo checkpoint y deshacer.</em></p>
+
 | Configuración del proveedor (DeepSeek) | Aprobación de escritura |
 |---|---|
 | <img src="docs/screenshots/tia-settings.png" alt="Configuración de proveedor" width="300"> | <img src="docs/screenshots/tia-approval.png" alt="Diálogo de aprobación de escritura" width="330"> |
@@ -121,9 +125,9 @@ El diálogo de configuración permite cambiar proveedor, clave, URL, modelos y m
 
 - Chat en ventana WinForms nativa, con **streaming SSE**, volcado por lotes y auto-scroll estable.
 - Proveedores: **DeepSeek**, **Claude (Anthropic)**, **OpenAI (GPT)**, **Gemini (Google)**, **Ollama** y **LM Studio**; endpoints, claves y modelos editables.
-- **Modo solo lectura por defecto**. Las herramientas de escritura piden aprobación; la opción «Permitir cambios en el proyecto (con confirmación)» habilita el modo escritura.
-- **Aprobaciones** con herramienta y argumentos, pestaña **Vista previa** (dry-run o diff) y opción de recordar la herramienta durante la conversación.
-- **Cambios seguros**: checkpoint automático antes de cada escritura (bloques XML y `.s7dcl` en V20+, tipos, tablas de etiquetas y archivo `.zap`), diff posterior en el chat y botón **Deshacer último cambio**.
+- **Tres modos de acceso** en un selector desplegable moderno: **Solo lectura** (no modifica el proyecto), **Permiso con confirmación** (pide aprobación antes de cada escritura) y **Acceso completo** (aplica los cambios sin preguntar, manteniendo checkpoint y deshacer). Por defecto, solo lectura.
+- **Aprobaciones** en modo Permiso con confirmación: herramienta y argumentos, pestaña **Vista previa** (dry-run o diff) y opción de recordar la herramienta durante la conversación.
+- **Cambios seguros**: checkpoint automático antes de cada escritura (bloques XML y `.s7dcl` en V20+, tipos, tablas de etiquetas y archivo `.zap`), diff posterior disponible con **Mostrar detalles técnicos** y botón **Deshacer último cambio**.
 - **Auditoría de proyecto** de solo lectura desde el botón **Auditoría**: direcciones duplicadas, etiquetas sin comentario, tablas vacías, bloques inconsistentes y uso de etiquetas/tipos (heurística).
 - **Acciones contextuales**: sobre un objeto seleccionado en el árbol de TIA Portal, el menú de TIAgent AI permite explicarlo, buscar usos, documentarlo, preparar pruebas o renombrarlo de forma segura.
 - **Documentación automática**: el botón **Documentar** exporta E/S, etiquetas, bloques, UDTs, referencias textuales y código a Markdown, HTML o Excel `.xlsx`.
@@ -257,7 +261,7 @@ El gateway lo crea en el primer arranque con la configuración por defecto. Los 
 | TIA Portal Openness MCP | `tiaMcpVersions` en `config.json` | El instalador rellena una entrada por versión. `tiaMcp` es el objeto antiguo de compatibilidad para V21. |
 | Versión de TIA | `tiaVersion` y `TIAGENT_AI_TIA_VERSION` | El Add-In pasa su versión al gateway; `tiaVersion` es el valor por defecto cuando se arranca a mano. |
 | Puertos | `port` y `portsByTiaVersion` | V21: 47821, V19: 47831, V20: 47832. Solo se escucha en `127.0.0.1`. |
-| Modo de escritura | casilla «Permitir cambios...» en la ventana | Solo sesión actual; por defecto solo lectura. |
+| Modo de acceso | selector «Solo lectura / Permiso con confirmación / Acceso completo» en la ventana | Se mantiene en la sesión del gateway; por defecto solo lectura. |
 
 Ejemplo de configuración sin claves: [gateway/config.example.json](gateway/config.example.json). Para ver los motores configurados y los proveedores tras instalar:
 
@@ -281,7 +285,7 @@ node scripts\install-config.js "C:\ruta\a\TIA_Portal_Openness_MCP"
 
 ## Estado y pruebas
 
-- **Instalador .exe**: compilado para 0.17.0. La instalación silenciosa se validó con 0.14.1 (TIA cerrado), conservando la clave DeepSeek; la 0.17.0 no se pudo instalar en esta sesión porque TIA Portal estaba abierto. Se validaron la página MCP con MCP detectado y el aviso con MCP ausente, que abre la última release.
+- **Instalador .exe**: compilado para 0.18.0. La instalación silenciosa se validó con 0.14.1 (TIA cerrado), conservando la clave DeepSeek; la 0.18.0 no se pudo instalar en esta sesión porque TIA Portal estaba abierto. Se validaron la página MCP con MCP detectado y el aviso con MCP ausente, que abre la última release.
 - **Gateway V21 real**: arrancado con el motor MCP V21; `connected: true`, proyecto abierto y proveedores DeepSeek/Claude/OpenAI/Gemini. La selección de versión y los puertos se probaron con configuración real.
 - **Markdown**: renderizado validado en host .NET con listas, tabla, código, historial y streaming por segmentos sin duplicados; V19 y V21 compilados.
 - **Voz**: botón y tooltip comprobados; dictado iniciado y detenido con el motor real de Windows; frases añadidas al cuadro; reconocedores es-ES/en-US disponibles; V19 y V21 compilados.
@@ -290,7 +294,7 @@ node scripts\install-config.js "C:\ruta\a\TIA_Portal_Openness_MCP"
 - **Ventana V19**: el ensamblado compilado con el SDK V19 se cargó en un host .NET Framework 4.8; validados el puerto 47831, los proveedores y el streaming simulado.
 - **V20**: no compilado ni probado en este entorno (TIA V20 no está instalado). El build está preparado para generar el paquete cuando se ejecute con su SDK; el instalador `.exe` no lo incluye.
 - **OpenAI**: proveedor configurado, visible en la UI y con el endpoint/modelos ChatGPT; no se realizó una llamada real a OpenAI en el entorno de pruebas (no había clave).
-- **Gateway**: la suite de integración con LLM simulado y MCP real contiene 8 escenarios de chat y añade auditoría de solo lectura, vista previa/diff, rollback de archivo, documentación automática, vista previa de plantilla, exportación Git, lectura/documentación HMI (validada en una copia con WinCC Unified), registro de auditoría, historial persistente (restaurado tras reiniciar el gateway) y contexto local (`SearchProjectContext`). Pruebas unitarias: 17/17 en `gateway\test\unit.js`. En una copia del proyecto se validó por separado el ciclo crear etiqueta → diff → rollback con verificación. Para reproducirla:
+- **Gateway**: la suite de integración con LLM simulado y MCP real contiene 8 escenarios de chat y añade auditoría de solo lectura, vista previa/diff, rollback de archivo, documentación automática, vista previa de plantilla, exportación Git, lectura/documentación HMI (validada en una copia con WinCC Unified), registro de auditoría, historial persistente (restaurado tras reiniciar el gateway) y contexto local (`SearchProjectContext`). Pruebas unitarias: 18/18 en `gateway\test\unit.js`. En una copia del proyecto se validó por separado el ciclo crear etiqueta → diff → rollback con verificación. Para reproducirla:
 
 ```powershell
 .\test\run-integration.ps1 -TiaMcpExe "C:\ruta\a\TIA_Portal_Openness_MCP\runtime\v21\TiaMcpServer.exe"
@@ -322,7 +326,7 @@ TIAGent-AI/
 │  ├─ preflight.ps1                    Detección de TIA, Node y MCP
 │  ├─ build-installer.ps1              Compila el instalador
 │  ├─ INFO_AFTER.txt                   Texto de finalización
-│  └─ dist/TIAgentAI-Setup-0.17.0.exe   Instalador
+│  └─ dist/TIAgentAI-Setup-0.18.0.exe   Instalador
 ├─ test/                                Lanzador de integración y configuración mock
 ├─ docs/                                  Manuales ES/EN, capturas y GIFs
 ├─ install.ps1
@@ -363,7 +367,7 @@ node server.js
 - El servidor **TIA Portal Openness MCP** es una dependencia separada; no se redistribuye.
 - **V20**: el paquete precompilado no está en el repositorio y el instalador `.exe` no lo incluye; hay que generarlo donde esté el SDK de V20. El soporte de su API de menú con iconos está preparado, pero no se ha probado en TIA V20.
 - **V19**: la API de menú no permite iconos; la entrada del menú es texto. La ventana y el ensamblado se validaron, pero el menú completo no se abrió dentro de TIA V19 en el entorno de desarrollo.
-- **Rollback 0.17.0**: no está soportado en proyectos con software units; no incluye el contenido de fuentes externas de TIA (esas herramientas no se exponen); las carpetas vacías nuevas pueden quedar en el árbol. El `.zap` completo permite recuperación manual.
+- **Rollback 0.18.0**: no está soportado en proyectos con software units; no incluye el contenido de fuentes externas de TIA (esas herramientas no se exponen); las carpetas vacías nuevas pueden quedar en el árbol. El `.zap` completo permite recuperación manual.
 - Para OpenAI, los modelos de razonamiento que exigen `max_completion_tokens` (en lugar de `max_tokens`) no están soportados por la configuración por defecto; los modelos iniciales GPT-4.1/4o sí. Puedes editar los modelos o adaptar el gateway.
 - Las herramientas disponibles y el comportamiento de «solo lectura» dependen de la política del gateway; no están pensadas para PLC en producción ni para descargas online.
 

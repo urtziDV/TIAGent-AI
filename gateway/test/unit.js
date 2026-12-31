@@ -11,6 +11,7 @@ const { buildXlsx } = require('../lib/xlsx');
 const { renderMarkdown, renderHtml, ioDirection } = require('../lib/documentation');
 const { metadata, findTemplate, normalizeParams, buildScl, buildDcl } = require('../lib/templates');
 const policy = require('../lib/toolPolicy');
+const { AgentSession, buildSystemPrompt, normalizeAccessMode } = require('../lib/agent');
 const secretStore = require('../lib/secretStore');
 const auditTrail = require('../lib/auditTrail');
 const configDefaults = require('../lib/config').DEFAULT_CONFIG;
@@ -180,6 +181,25 @@ test('las fuentes externas no se exponen en modo seguro', () => {
   assert.strictEqual(policy.isExposed('GetHmiScreens', false), true);
   assert.strictEqual(policy.isExposed('GetHmiTagDetails', false), true);
   assert.strictEqual(policy.isExposed('EnsureUnifiedHmiTag', true), false);
+});
+
+test('modos de acceso: lectura, confirmación y acceso completo', () => {
+  assert.strictEqual(normalizeAccessMode('read'), 'read');
+  assert.strictEqual(normalizeAccessMode('write'), 'confirm');
+  assert.strictEqual(normalizeAccessMode('full'), 'full');
+  const s = new AgentSession('unit-modes');
+  assert.strictEqual(s.accessMode, 'read');
+  s.setMode('confirm');
+  assert.strictEqual(s.allowWrite, true);
+  assert.strictEqual(s.fullAccess, false);
+  assert.strictEqual(policy.needsApproval('SetPlcTag', {}, true, s.fullAccess), true);
+  s.setMode('full');
+  assert.strictEqual(s.allowWrite, true);
+  assert.strictEqual(s.fullAccess, true);
+  assert.strictEqual(policy.needsApproval('SetPlcTag', {}, true, s.fullAccess), false);
+  assert(buildSystemPrompt(s, { connected: true, project: 'P' }).includes('ACCESO COMPLETO'));
+  s.setMode(true);
+  assert.strictEqual(s.accessMode, 'confirm');
 });
 
 test('secretos: DPAPI guarda y recupera sin dejar la clave en claro', () => {

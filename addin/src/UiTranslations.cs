@@ -285,6 +285,18 @@ namespace TIAgentAI
             d["Mostrar detalles técnicos"] = "Show technical details";
             d["Detalles técnicos activados."] = "Technical details enabled.";
             d["Detalles técnicos desactivados."] = "Technical details disabled.";
+            d["Permiso con confirmación"] = "Permission with confirmation";
+            d["Acceso completo"] = "Full access";
+            d["Acceso completo: sin confirmaciones"] = "Full access: no confirmations";
+            d["Modo de acceso: "] = "Access mode: ";
+            d["Solo lectura: el agente no modificará el proyecto."] = "Read-only: the agent will not modify the project.";
+            d["Permiso con confirmación: pide confirmación antes de cada cambio."] = "Permission with confirmation: asks for confirmation before each change.";
+            d["Acceso completo: aplica cambios sin preguntar; cada cambio crea un checkpoint para deshacerlo."] = "Full access: applies changes without asking; each change creates a checkpoint for undo.";
+            d["No modifica el proyecto."] = "Does not modify the project.";
+            d["Pide confirmación antes de cada cambio."] = "Asks for confirmation before each change.";
+            d["Aplica cambios sin preguntar; cada cambio crea un checkpoint para deshacerlo."] = "Applies changes without asking; each change creates a checkpoint for undo.";
+            d["Selecciona «Permiso con confirmación» o «Acceso completo» para poder deshacer un cambio."] = "Select «Permission with confirmation» or «Full access» to undo a change.";
+            d["Selecciona «Permiso con confirmación» o «Acceso completo» para aplicar plantillas."] = "Select «Permission with confirmation» or «Full access» to apply templates.";
             return d;
         }
 

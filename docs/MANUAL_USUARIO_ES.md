@@ -1,6 +1,6 @@
 # Manual de usuario — TIAgent AI
 
-**Versión 0.17.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
+**Versión 0.18.0** · TIA Portal V19/V20/V21 · Add-In WinForms + gateway local Node.js
 
 [README](../README.md) · [English manual](USER_MANUAL_EN.md) · [Cambios](../CHANGELOG.md)
 
@@ -16,7 +16,7 @@ TIAgent AI añade **TIAgent AI** al menú contextual del árbol de proyecto de T
 - guardar el proyecto;
 - trabajar con **DeepSeek, Claude, OpenAI o Gemini**, cambiando de proveedor y modelo.
 
-Por defecto el agente está en **solo lectura**. Para que escriba hay que marcar «Permitir cambios en el proyecto (con confirmación)» y aprobar cada herramienta de escritura en un diálogo.
+Por defecto el agente está en **solo lectura**. El selector de modo permite elegir **Solo lectura**, **Permiso con confirmación** (aprueba cada escritura en un diálogo) o **Acceso completo** (aplica cambios sin preguntar, con checkpoint y deshacer).
 
 <p align="center"><img src="screenshots/tia-chat.png" alt="Ventana de TIAgent AI" width="760"></p>
 
@@ -49,7 +49,7 @@ El proyecto MCP upstream incluye runtimes V19 y V21; el runtime V20 se construye
 
 ### 3.1. Instalador .exe (recomendado)
 
-Descarga `installer\dist\TIAgentAI-Setup-0.17.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
+Descarga `installer\dist\TIAgentAI-Setup-0.18.0.exe` y haz doble clic. No hay que escribir comandos ni copiar archivos. El asistente:
 
 1. Detecta las versiones de TIA Portal instaladas (V19/V20/V21).
 2. Instala el Add-In en los UserAddIns de V19/V21 detectadas y copia el gateway.
@@ -128,7 +128,7 @@ En V19 el menú contextual no muestra icono (la API de iconos existe desde V20).
 4. En la cabecera verás:
    - **Proveedor** y **Modelo**;
    - **Nuevo chat** y **Configurar claves**;
-   - la casilla **Permitir cambios en el proyecto (con confirmación)**;
+   - el selector de **modo de acceso** (Solo lectura / Permiso con confirmación / Acceso completo);
    - el estado **TIA conectado · nombre del proyecto** y el estado de la sesión;
 - los botones **Deshacer último cambio** (con modo escritura), **Auditoría**, **Documentar**, **Plantillas**, **Git**, **Registro** y el menú **Más**.
 5. Si el proveedor no tiene clave, pulsa **Configurar claves** y añádela.
@@ -162,14 +162,21 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 
 *Configuración del proveedor; en la captura, DeepSeek está seleccionado y la clave está guardada (el campo no la muestra).*
 
-### 4.2. Solo lectura y escritura
+### 4.2. Modos de acceso
 
-- Al abrir el Add-In el modo es **solo lectura**.
-- Marca **Permitir cambios en el proyecto (con confirmación)** para permitir escrituras. El estado se mantiene en la sesión del gateway y el Add-In envía el cambio por `/api/mode`.
-- Herramientas como `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` o `SaveProject` pedirán aprobación o quedarán bloqueadas según el modo y la política del gateway.
-- La aprobación muestra la **herramienta** y los **argumentos** en dos pestañas: **Argumentos** y **Vista previa** (dry-run o diff). Puedes **Permitir**, **Denegar** o marcar **Recordar esta herramienta durante esta conversación**.
-- Las herramientas de lectura se ejecutan sin preguntar.
+- El selector de **modo de acceso** está en la barra superior. Al abrir el Add-In el modo es **Solo lectura**.
+- **Solo lectura**: el agente no recibe herramientas de escritura; cualquier intento de modificar el proyecto se rechaza.
+- **Permiso con confirmación**: las herramientas de escritura piden aprobación antes de ejecutarse. La aprobación muestra la **herramienta** y los **argumentos** en dos pestañas: **Argumentos** y **Vista previa** (dry-run o diff). Puedes **Permitir**, **Denegar** o marcar **Recordar esta herramienta durante esta conversación**. Compilar y guardar no piden aprobación adicional.
+- **Acceso completo**: el agente aplica los cambios sin pedir confirmación. Cada escritura sigue creando un **checkpoint** automático y puedes usar **Deshacer último cambio**. Actívalo solo si confías en la tarea; el selector se muestra en ámbar y el tooltip lo recuerda.
+- El modo se mantiene en la sesión del gateway y el Add-In lo envía por `/api/mode`. No se guarda en `config.json`; al reiniciar el gateway vuelve a **Solo lectura**.
+- Herramientas como `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` o `SaveProject` quedan bloqueadas en Solo lectura y se ejecutan según el modo en los otros dos.
+- Las herramientas de lectura se ejecutan sin preguntar en los tres modos.
 - No hay herramientas de descarga/online al PLC, borrado, apertura/cierre/creación de proyecto, hardware, escritura HMI ni release. La lectura HMI sí está disponible.
+
+
+<p align="center"><img src="screenshots/tia-mode.png" alt="Selector de modo de acceso" width="560"></p>
+
+<p align="center"><em>Selector de modo: tres niveles de permiso; Acceso completo mantiene checkpoints y deshacer.</em></p>
 
 <p align="center"><img src="screenshots/tia-approval.png" alt="Diálogo de aprobación de escritura" width="480"></p>
 
@@ -443,7 +450,7 @@ Endpoints usados:
 
 ### La ventana aparece vacía o «No responde»
 
-- Usa la versión **0.17.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
+- Usa la versión **0.18.0** o superior. La ventana se muestra en un hilo STA propio con `Application.Run`; las versiones iniciales podían quedarse colgadas en el hilo de comando de TIA.
 - Si acabas de actualizar el Add-In, cierra TIA por completo y vuelve a abrirlo.
 - Revisa el log `addin.log`; registra el arranque de la ventana y del gateway.
 
@@ -457,8 +464,8 @@ Endpoints usados:
 ### Aprobaciones
 
 - Si una escritura no se ejecuta, mira si el diálogo de aprobación está pendiente; **Denegar** deja la herramienta sin ejecutar y el modelo recibe la denegación.
-- En modo solo lectura las escrituras se rechazan directamente; marca la casilla correspondiente.
-- La opción **Recordar** solo afecta a la conversación actual del gateway.
+- En modo **Solo lectura** las escrituras se rechazan directamente; cambia a **Permiso con confirmación** o **Acceso completo**.
+- La opción **Recordar** solo existe en **Permiso con confirmación** y afecta a la conversación actual del gateway; **Acceso completo** no muestra diálogos de aprobación.
 
 ### Windows SmartScreen avisa al abrir el instalador
 

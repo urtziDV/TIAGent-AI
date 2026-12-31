@@ -1,5 +1,23 @@
 # Changelog / Cambios
 
+## 0.18.0 — 2026-12-31
+
+### Español
+
+- **Selectores de modo de acceso** en la barra superior: **Solo lectura**, **Permiso con confirmación** y **Acceso completo**.
+- **Acceso completo** omite los diálogos de aprobación por herramienta, pero mantiene los checkpoints automáticos y **Deshacer último cambio**.
+- El modo se mantiene en la sesión del gateway y se reinicia a Solo lectura al reiniciar el gateway. El selector indica el modo con color y tooltip.
+- API `/api/mode` con `mode: read|confirm|full` y compatibilidad con el antiguo `allowWrite`; el prompt y el registro de auditoría distinguen los tres modos.
+- Pruebas unitarias 18/18, incluidas las reglas de aprobación por modo; V19/V21 compilados.
+
+### English
+
+- **Access mode selectors** in the top bar: **Read-only**, **Permission with confirmation** and **Full access**.
+- **Full access** skips per-tool approval dialogs but keeps automatic checkpoints and **Undo last change**.
+- The mode is kept in the gateway session and resets to Read-only when the gateway restarts. The selector shows the mode with colour and tooltip.
+- `/api/mode` supports `mode: read|confirm|full` and remains compatible with the legacy `allowWrite`; the prompt and audit log distinguish the three modes.
+- Unit tests 18/18, including mode approval rules; V19/V21 built.
+
 ## 0.17.0 — 2026-12-31
 
 ### Español

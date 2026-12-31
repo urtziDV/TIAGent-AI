@@ -97,8 +97,9 @@ function isDryRunCall(name, args) {
 }
 
 // false = requiere aprobación del usuario.
-function needsApproval(name, args, allowWrite) {
+function needsApproval(name, args, allowWrite, fullAccess) {
   if (!allowWrite) return false; // ni siquiera se expone (se rechaza antes)
+  if (fullAccess) return false; // acceso completo: sin diálogos de aprobación
   if (isReadTool(name)) return false;
   if (isAutoWriteTool(name)) return false;
   if (isDryRunCall(name, args)) return false;

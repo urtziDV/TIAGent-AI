@@ -189,7 +189,13 @@ function buildSystemPrompt(session, tia) {
   lines.push('');
   lines.push('Estado actual:');
   lines.push('- TIA Portal: ' + (connected ? 'conectado' : 'NO conectado / no disponible') + (project ? '; proyecto abierto: "' + project + '"' : (connected ? '; no hay proyecto abierto' : '')));
-  lines.push('- Modo: ' + (session.allowWrite ? 'ESCRITURA PERMITIDA. Las herramientas de escritura requieren aprobación del usuario (salvo que haya marcado "recordar"), y las de compilar/guardar están permitidas.' : 'SOLO LECTURA. No tienes herramientas de escritura; si el usuario pide un cambio, dile que marque "Permitir cambios en el proyecto" en esta ventana y lo pida de nuevo.'));
+  const accessMode = session.accessMode || (session.allowWrite ? 'confirm' : 'read');
+  const modeText = accessMode === 'full'
+    ? 'ACCESO COMPLETO. Puedes aplicar cambios sin pedir aprobación; el usuario ha autorizado este modo. Cada escritura sigue creando un checkpoint de seguridad y el usuario puede deshacer el último cambio. Explica brevemente qué vas a cambiar antes de actuar.'
+    : (accessMode === 'confirm'
+      ? 'PERMISO CON CONFIRMACIÓN. Las herramientas de escritura requieren aprobación del usuario (salvo que haya marcado "recordar"), y las de compilar/guardar están permitidas.'
+      : 'SOLO LECTURA. No tienes herramientas de escritura; si el usuario pide un cambio, dile que seleccione "Permiso con confirmación" o "Acceso completo" en esta ventana y lo pida de nuevo.');
+  lines.push('- Modo: ' + modeText);
   lines.push('- Perfil de herramientas: subconjunto curado. No hay descarga a PLC ni operaciones online. No hay cierre/apertura/creación de proyectos, borrado de bloques, hardware ni escritura HMI. La lectura HMI (pantallas, tags, conexiones y alarmas) sí está disponible.');
   lines.push('');
   lines.push('Reglas:');
@@ -209,6 +215,15 @@ function buildSystemPrompt(session, tia) {
   return lines.join('\n');
 }
 
+function normalizeAccessMode(value) {
+  if (value === true) return 'confirm';
+  if (value === false) return 'read';
+  const s = String(value || '').trim().toLowerCase();
+  if (s === 'full' || s === 'fullaccess' || s === 'full-access') return 'full';
+  if (s === 'confirm' || s === 'confirmation' || s === 'write' || s === 'true' || s === '1') return 'confirm';
+  return 'read';
+}
+
 function trimHistoryByUserTurns(messages, maxUserTurns) {
   const userIdx = [];
   for (let i = 0; i < messages.length; i++) if (messages[i].role === 'user') userIdx.push(i);
@@ -221,7 +236,9 @@ class AgentSession {
   constructor(id) {
     this.id = id || 'default';
     this.messages = [];
+    this.accessMode = 'read';
     this.allowWrite = false;
+    this.fullAccess = false;
     this.approvedTools = new Set();
     this.pendingApproval = null;
     this.busy = false;
@@ -233,9 +250,12 @@ class AgentSession {
     this.pendingApproval = null;
   }
 
-  setMode(allowWrite) {
-    this.allowWrite = Boolean(allowWrite);
-    if (!this.allowWrite && this.pendingApproval) {
+  setMode(mode) {
+    const normalized = normalizeAccessMode(mode);
+    this.accessMode = normalized;
+    this.allowWrite = normalized !== 'read';
+    this.fullAccess = normalized === 'full';
+    if (this.pendingApproval && normalized !== 'confirm') {
       const p = this.pendingApproval;
       this.pendingApproval = null;
       p.resolve({ allow: false, remember: false });
@@ -329,7 +349,7 @@ class Agent {
     const auditBase = {
       session: session.id,
       project: tiaStatus && tiaStatus.project ? tiaStatus.project : '',
-      mode: session.allowWrite ? 'write' : 'read',
+      mode: session.accessMode || (session.allowWrite ? 'confirm' : 'read'),
       provider: providerId,
       model: model,
     };
@@ -397,10 +417,10 @@ class Agent {
         } else if (!isLocalTool && !policy.isExposed(toolName, session.allowWrite)) {
           toolResultText = session.allowWrite
             ? 'ERROR: la herramienta "' + toolName + '" no está permitida en este agente.'
-            : 'ERROR: estás en modo SOLO LECTURA y "' + toolName + '" modifica el proyecto. Pide al usuario que active "Permitir cambios en el proyecto".';
+            : 'ERROR: estás en modo SOLO LECTURA y "' + toolName + '" modifica el proyecto. Pide al usuario que seleccione "Permiso con confirmación" o "Acceso completo".';
         } else {
           let allowed = true;
-          if (!isLocalTool && policy.needsApproval(toolName, args, session.allowWrite) && !session.approvedTools.has(toolName)) {
+          if (!isLocalTool && policy.needsApproval(toolName, args, session.allowWrite, session.fullAccess) && !session.approvedTools.has(toolName)) {
             let preview = '';
             try {
               const pv = await buildPreview({
@@ -517,4 +537,4 @@ class Agent {
   }
 }
 
-module.exports = { Agent, AgentSession, buildSystemPrompt, streamCompletion };
+module.exports = { Agent, AgentSession, buildSystemPrompt, streamCompletion, normalizeAccessMode };

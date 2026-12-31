@@ -74,7 +74,12 @@ namespace TIAgentAI
         private Button _moreButton;
         private ContextMenuStrip _moreMenu;
         private string _lastSearch = "";
-        private CheckBox _allowWriteCheck;
+        private ModernButton _modeButton;
+        private ContextMenuStrip _modeMenu;
+        private ToolStripMenuItem _modeReadItem;
+        private ToolStripMenuItem _modeConfirmItem;
+        private ToolStripMenuItem _modeFullItem;
+        private string _accessMode = "read";
         private TextBox _input;
         private Label _statusLabel;
         private Label _tiaLabel;
@@ -250,6 +255,7 @@ namespace TIAgentAI
             AppendWelcome();
             UiText.Apply(this, UiText.IsEnglish);
             if (_moreMenu != null) UiText.ApplyMenu(_moreMenu.Items, UiText.IsEnglish);
+            UpdateModeUi();
             UpdateUiState();
             Shown += delegate
             {
@@ -539,14 +545,17 @@ namespace TIAgentAI
             stateRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230f));
             topbar.Controls.Add(stateRow, 0, 1);
 
-            _allowWriteCheck = new ModernCheckBox();
-            _allowWriteCheck.Text = "Permitir cambios (con confirmación)";
-            _allowWriteCheck.Dock = DockStyle.Fill;
-            _allowWriteCheck.Margin = new Padding(0, 2, 8, 2);
-            _allowWriteCheck.Font = _smallFont;
-            _allowWriteCheck.BackColor = _panel;
-            _allowWriteCheck.CheckedChanged += AllowWrite_CheckedChanged;
-            stateRow.Controls.Add(_allowWriteCheck, 0, 0);
+            _modeButton = new ModernButton();
+            _modeButton.Dock = DockStyle.Left;
+            _modeButton.Width = 250;
+            _modeButton.Margin = new Padding(0, 2, 8, 2);
+            _modeButton.Font = _smallFont;
+            _modeButton.UseMnemonic = false;
+            _modeButton.TextAlign = ContentAlignment.MiddleLeft;
+            _modeButton.CornerRadius = 12;
+            _modeButton.BorderWidth = 1;
+            _modeButton.Click += delegate { ShowModeMenu(); };
+            stateRow.Controls.Add(_modeButton, 0, 0);
 
             PillLabel tiaPill = new PillLabel();
             tiaPill.PillColor = FluentPalette.SurfaceMuted;
@@ -573,7 +582,7 @@ namespace TIAgentAI
             stateRow.Controls.Add(_statusLabel, 2, 0);
             _toolTip = new ToolTip();
             _toolTip.SetToolTip(_tiaLabel, "TIA");
-            _toolTip.SetToolTip(_allowWriteCheck, UiText.T("Los cambios en el proyecto piden confirmación."));
+            BuildModeMenu();
 
             // ---- Tarjeta de conversación ----
             Panel chatWrap = new Panel();
@@ -691,6 +700,7 @@ namespace TIAgentAI
             root.PerformLayout();
             UpdateInputPlaceholder();
             UpdateVoiceUi();
+            UpdateModeUi();
         }
 
         private ModernButton MakeSidebarButton(string text, string glyph, bool primary)
@@ -967,8 +977,10 @@ namespace TIAgentAI
                 ProviderInfo target = FindProvider(targetId);
                 if (target != null) _providerCombo.SelectedItem = target;
                 FillModels(target, target == null || target.Id != currentId);
-                bool allowWrite = JsonUtil.Bool(payload, "allowWrite", false);
-                _allowWriteCheck.Checked = allowWrite;
+                string mode = JsonUtil.Str(payload, "mode", "");
+                if (mode.Length == 0) mode = JsonUtil.Bool(payload, "allowWrite", false) ? "confirm" : "read";
+                _accessMode = NormalizeAccessMode(mode);
+                UpdateModeUi();
             }
             finally
             {
@@ -1063,12 +1075,12 @@ namespace TIAgentAI
             if (_input != null) _input.Enabled = enabled;
             if (_settingsButton != null) _settingsButton.Enabled = enabled;
             if (_newChatButton != null) _newChatButton.Enabled = enabled;
-            if (_allowWriteCheck != null) _allowWriteCheck.Enabled = enabled;
+            if (_modeButton != null) _modeButton.Enabled = enabled;
             if (_refreshButton != null) _refreshButton.Enabled = !_busy;
-            if (_rollbackButton != null) _rollbackButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
+            if (_rollbackButton != null) _rollbackButton.Enabled = enabled && IsWriteMode;
             if (_auditButton != null) _auditButton.Enabled = enabled;
             if (_documentButton != null) _documentButton.Enabled = enabled;
-            if (_templateButton != null) _templateButton.Enabled = enabled && _allowWriteCheck != null && _allowWriteCheck.Checked;
+            if (_templateButton != null) _templateButton.Enabled = enabled && IsWriteMode;
             if (_gitButton != null) _gitButton.Enabled = enabled && _tiaConnected;
             if (_auditLogButton != null) _auditLogButton.Enabled = enabled;
             if (_moreButton != null) _moreButton.Enabled = enabled;
@@ -1089,21 +1101,145 @@ namespace TIAgentAI
             UpdateInputPlaceholder();
         }
 
-        private async void AllowWrite_CheckedChanged(object sender, EventArgs e)
+        private bool IsWriteMode
         {
-            if (_settingUi || _busy || !_uiReady) return;
-            bool value = _allowWriteCheck.Checked;
+            get { return _accessMode == "confirm" || _accessMode == "full"; }
+        }
+
+        private static string NormalizeAccessMode(string mode)
+        {
+            mode = (mode ?? "").Trim().ToLowerInvariant();
+            if (mode == "full") return "full";
+            if (mode == "confirm" || mode == "write") return "confirm";
+            return "read";
+        }
+
+        private static string ModeLabel(string mode)
+        {
+            if (mode == "full") return UiText.T("Acceso completo");
+            if (mode == "confirm") return UiText.T("Permiso con confirmación");
+            return UiText.T("Solo lectura");
+        }
+
+        private static string ModeStatusText(string mode)
+        {
+            if (mode == "full") return UiText.T("Acceso completo: sin confirmaciones");
+            if (mode == "confirm") return UiText.T("Permiso con confirmación");
+            return UiText.T("Solo lectura");
+        }
+
+        private static string ModeTooltip(string mode)
+        {
+            if (mode == "full") return UiText.T("Acceso completo: aplica cambios sin preguntar; cada cambio crea un checkpoint para deshacerlo.");
+            if (mode == "confirm") return UiText.T("Permiso con confirmación: pide confirmación antes de cada cambio.");
+            return UiText.T("Solo lectura: el agente no modificará el proyecto.");
+        }
+
+        private void BuildModeMenu()
+        {
+            _modeMenu = new ContextMenuStrip();
+            _modeMenu.Font = _baseFont;
+            _modeMenu.BackColor = FluentPalette.Surface;
+            _modeMenu.ForeColor = FluentPalette.Text;
+            _modeMenu.ShowImageMargin = false;
+            _modeMenu.ShowCheckMargin = true;
+            _modeMenu.ShowItemToolTips = true;
+            _modeMenu.Renderer = new ToolStripProfessionalRenderer(new FluentMenuColorTable());
+
+            _modeReadItem = new ToolStripMenuItem();
+            _modeReadItem.Click += async delegate { await ChangeModeAsync("read"); };
+            _modeConfirmItem = new ToolStripMenuItem();
+            _modeConfirmItem.Click += async delegate { await ChangeModeAsync("confirm"); };
+            _modeFullItem = new ToolStripMenuItem();
+            _modeFullItem.Click += async delegate { await ChangeModeAsync("full"); };
+
+            _modeMenu.Items.Add(_modeReadItem);
+            _modeMenu.Items.Add(_modeConfirmItem);
+            _modeMenu.Items.Add(_modeFullItem);
+        }
+
+        private void ShowModeMenu()
+        {
+            if (_modeMenu == null || _modeButton == null) return;
+            UpdateModeUi();
+            _modeMenu.Show(_modeButton, new Point(0, _modeButton.Height));
+        }
+
+        private void UpdateModeUi()
+        {
+            if (_modeButton == null) return;
+            string label = ModeLabel(_accessMode);
+            _modeButton.Text = label + "  \u25BE";
+            _modeButton.AccessibleName = UiText.T("Modo de acceso: ") + label;
+
+            if (_accessMode == "full")
+            {
+                _modeButton.FillColor = Color.FromArgb(255, 247, 237);
+                _modeButton.HoverColor = Color.FromArgb(254, 243, 199);
+                _modeButton.PressedColor = Color.FromArgb(253, 230, 138);
+                _modeButton.BorderColor = Color.FromArgb(253, 186, 116);
+                _modeButton.ForeColor = Color.FromArgb(154, 52, 18);
+            }
+            else if (_accessMode == "confirm")
+            {
+                _modeButton.FillColor = FluentPalette.AccentSoft;
+                _modeButton.HoverColor = Color.FromArgb(219, 234, 254);
+                _modeButton.PressedColor = Color.FromArgb(191, 219, 254);
+                _modeButton.BorderColor = Color.FromArgb(191, 219, 254);
+                _modeButton.ForeColor = _accent;
+            }
+            else
+            {
+                _modeButton.FillColor = FluentPalette.SurfaceMuted;
+                _modeButton.HoverColor = Color.FromArgb(226, 232, 240);
+                _modeButton.PressedColor = Color.FromArgb(203, 213, 225);
+                _modeButton.BorderColor = FluentPalette.Border;
+                _modeButton.ForeColor = _muted;
+            }
+            _modeButton.Invalidate();
+
+            if (_modeMenu != null)
+            {
+                _modeReadItem.Text = ModeLabel("read");
+                _modeConfirmItem.Text = ModeLabel("confirm");
+                _modeFullItem.Text = ModeLabel("full");
+                _modeReadItem.ToolTipText = UiText.T("No modifica el proyecto.");
+                _modeConfirmItem.ToolTipText = UiText.T("Pide confirmación antes de cada cambio.");
+                _modeFullItem.ToolTipText = UiText.T("Aplica cambios sin preguntar; cada cambio crea un checkpoint para deshacerlo.");
+                _modeReadItem.Checked = _accessMode == "read";
+                _modeConfirmItem.Checked = _accessMode == "confirm";
+                _modeFullItem.Checked = _accessMode == "full";
+            }
+            if (_toolTip != null) _toolTip.SetToolTip(_modeButton, ModeTooltip(_accessMode));
+        }
+
+        private async Task ChangeModeAsync(string mode)
+        {
+            mode = NormalizeAccessMode(mode);
+            if (_busy || !_uiReady) return;
+            if (mode == _accessMode)
+            {
+                UpdateModeUi();
+                return;
+            }
+            string previous = _accessMode;
+            _accessMode = mode;
+            UpdateModeUi();
+            UpdateUiState();
             try
             {
-                await _gateway.PostModeAsync(value);
-                SetStatus(value ? "Escritura permitida (con confirmación)" : "Solo lectura");
+                Dictionary<string, object> res = await _gateway.PostModeAsync(mode);
+                string reported = JsonUtil.Str(res, "mode", "");
+                if (reported.Length == 0) reported = JsonUtil.Bool(res, "allowWrite", mode != "read") ? "confirm" : "read";
+                _accessMode = NormalizeAccessMode(reported);
+                UpdateModeUi();
                 UpdateUiState();
+                SetStatus(ModeStatusText(_accessMode));
             }
             catch (Exception ex)
             {
-                _settingUi = true;
-                _allowWriteCheck.Checked = !value;
-                _settingUi = false;
+                _accessMode = previous;
+                UpdateModeUi();
                 UpdateUiState();
                 MessageBox.Show(this, "No se pudo cambiar el modo: " + ex.Message, "TIAgent AI",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -2047,10 +2183,7 @@ namespace TIAgentAI
             RefreshTiaLabel();
             _voiceAvailable = VoiceInput.PreferredCultureName(toEnglish).Length > 0;
             UpdateVoiceUi();
-            if (_toolTip != null)
-            {
-                _toolTip.SetToolTip(_allowWriteCheck, UiText.T("Los cambios en el proyecto piden confirmación."));
-            }
+            UpdateModeUi();
             UpdateUiState();
             SetStatus("Idioma cambiado.");
         }
@@ -2254,9 +2387,9 @@ namespace TIAgentAI
         private async Task RollbackLatestAsync()
         {
             if (_busy || !_uiReady) return;
-            if (_allowWriteCheck == null || !_allowWriteCheck.Checked)
+            if (!IsWriteMode)
             {
-                MessageBox.Show(this, "Activa «Permitir cambios en el proyecto (con confirmación)» para poder deshacer un cambio.",
+                MessageBox.Show(this, "Selecciona «Permiso con confirmación» o «Acceso completo» para poder deshacer un cambio.",
                     "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -2391,9 +2524,9 @@ namespace TIAgentAI
                     "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (_allowWriteCheck == null || !_allowWriteCheck.Checked)
+            if (!IsWriteMode)
             {
-                MessageBox.Show(this, "Activa «Permitir cambios en el proyecto» para aplicar plantillas.",
+                MessageBox.Show(this, "Selecciona «Permiso con confirmación» o «Acceso completo» para aplicar plantillas.",
                     "TIAgent AI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }

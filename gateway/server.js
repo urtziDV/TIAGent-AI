@@ -18,7 +18,7 @@ const auditTrail = require('./lib/auditTrail');
 const chatHistory = require('./lib/chatHistory');
 const contextIndex = require('./lib/contextIndex');
 
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 let config = loadConfig();
 const LOG_FILE = path.join(LOG_DIR, 'gateway.log');
 ensureDir(LOG_DIR);
@@ -161,6 +161,8 @@ function currentConfigPayload() {
     tiaVersion: activeTiaVersion,
     config: publicConfig(config),
     allowWrite: session.allowWrite,
+    fullAccess: session.fullAccess,
+    mode: session.accessMode,
     tia: tiaState,
     logFile: LOG_FILE,
     configFile: CONFIG_FILE,
@@ -194,9 +196,10 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/mode') {
     const body = await readBody(req);
-    session.setMode(Boolean(body.allowWrite));
-    log('Modo de sesión: ' + (session.allowWrite ? 'ESCRITURA' : 'SOLO LECTURA'));
-    return sendJson(res, 200, { ok: true, allowWrite: session.allowWrite });
+    const requested = body && body.mode !== undefined ? body.mode : (body && body.allowWrite ? 'confirm' : 'read');
+    session.setMode(requested);
+    log('Modo de sesión: ' + session.accessMode);
+    return sendJson(res, 200, { ok: true, mode: session.accessMode, allowWrite: session.allowWrite, fullAccess: session.fullAccess });
   }
 
   if (method === 'POST' && pathname === '/api/reset') {
@@ -326,7 +329,7 @@ async function handleApi(req, res, url) {
     let body;
     try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
     if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de aplicar la plantilla.' });
-    if (!session.allowWrite) return sendJson(res, 409, { ok: false, error: 'Activa "Permitir cambios en el proyecto" para aplicar plantillas.' });
+    if (!session.allowWrite) return sendJson(res, 409, { ok: false, error: 'Selecciona «Permiso con confirmación» o «Acceso completo» para aplicar plantillas.' });
     const st = await refreshTiaStatus(true);
     if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
     session.busy = true;
@@ -407,7 +410,7 @@ async function handleApi(req, res, url) {
     let body;
     try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
     if (session.busy) return sendJson(res, 409, { ok: false, error: 'Hay una petición en curso. Espera o ciérrala antes de deshacer.' });
-    if (!session.allowWrite) return sendJson(res, 409, { ok: false, error: 'Activa "Permitir cambios en el proyecto" para poder deshacer un cambio.' });
+    if (!session.allowWrite) return sendJson(res, 409, { ok: false, error: 'Selecciona «Permiso con confirmación» o «Acceso completo» para poder deshacer un cambio.' });
     const st = await refreshTiaStatus(true);
     if (!st.connected) return sendJson(res, 409, { ok: false, error: 'No hay conexión con TIA Portal.' });
     const wantedId = body && body.id ? String(body.id) : '';
@@ -557,7 +560,7 @@ async function handleApi(req, res, url) {
     if (body.defaultProvider && config.providers[body.defaultProvider]) config.defaultProvider = body.defaultProvider;
     saveConfig(config);
     log('Configuración actualizada para proveedor ' + pid + ' (clave ' + (provider.apiKey ? 'definida' : 'no definida') + ')');
-    return sendJson(res, 200, { ok: true, config: publicConfig(config), allowWrite: session.allowWrite, tia: tiaState });
+    return sendJson(res, 200, { ok: true, config: publicConfig(config), allowWrite: session.allowWrite, fullAccess: session.fullAccess, mode: session.accessMode, tia: tiaState });
   }
 
   if (method === 'POST' && pathname === '/api/chat') {
@@ -599,7 +602,7 @@ async function handleApi(req, res, url) {
         sse({ type: 'done', finishReason: 'tia_not_connected' });
       } else {
         sse({ type: 'status', text: 'TIA Portal conectado' + (st.project ? ' · ' + st.project : '') });
-        log('Chat inicio: proveedor=' + providerId + ' modelo=' + model + ' modo=' + (session.allowWrite ? 'write' : 'read') + ' TIA=' + (st.project || 'sin proyecto'));
+        log('Chat inicio: proveedor=' + providerId + ' modelo=' + model + ' modo=' + session.accessMode + ' TIA=' + (st.project || 'sin proyecto'));
         ensureChatHistory(st.project);
         await agent.run(session, { message: message, provider: providerId, model: model }, sse, controller.signal, st);
         if (st.project) {

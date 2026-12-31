@@ -3,7 +3,7 @@
 
 #define AppName "TIAgent AI"
 #ifndef AppVersion
-  #define AppVersion "0.17.0"
+  #define AppVersion "0.18.0"
 #endif
 #define AppPublisher "Urtzi Del Val"
 #define AppURL "https://github.com/urtziDV/TIAGent-AI"

@@ -1,6 +1,6 @@
 # User Manual — TIAgent AI
 
-**Version 0.17.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
+**Version 0.18.0** · TIA Portal V19/V20/V21 · WinForms Add-In + local Node.js gateway
 
 [README](../README_EN.md) · [Manual de usuario (ES)](MANUAL_USUARIO_ES.md) · [Changelog](../CHANGELOG.md)
 
@@ -16,7 +16,7 @@ TIAgent AI adds **TIAgent AI** to the project tree context menu in TIA Portal. S
 - save the project;
 - work with **DeepSeek, Claude, OpenAI or Gemini**, switching provider and model.
 
-The agent is **read-only by default**. To allow writes, enable “Permitir cambios en el proyecto (con confirmación)” and approve each write tool in the dialog.
+The agent is **read-only by default**. The mode selector lets you choose **Read-only**, **Permission with confirmation** (approve each write in a dialog) or **Full access** (apply changes without asking, with checkpoint and undo).
 
 <p align="center"><img src="screenshots/tia-chat.png" alt="TIAgent AI chat window" width="760"></p>
 
@@ -49,7 +49,7 @@ The upstream MCP project ships V19 and V21 runtimes; the V20 runtime is built fr
 
 ### 3.1. .exe installer (recommended)
 
-Download `installer\dist\TIAgentAI-Setup-0.17.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
+Download `installer\dist\TIAgentAI-Setup-0.18.0.exe` and double-click it. No commands or file copying are needed. The wizard interface is in Spanish. The wizard:
 
 1. Detects installed TIA Portal versions (V19/V20/V21).
 2. Installs the Add-In into the UserAddIns folders for the detected V19/V21 versions and copies the gateway.
@@ -128,7 +128,7 @@ On V19 the context menu entry has no icon (the icon API exists from V20). The ic
 4. The header shows:
    - **Proveedor** and **Modelo**;
    - **Nuevo chat** and **Configurar claves**;
-   - the **Permitir cambios en el proyecto (con confirmación)** checkbox;
+   - the **access mode** selector (Read-only / Permission with confirmation / Full access);
    - the **TIA conectado · project name** status and the session status;
 - the **Undo last change** (write mode required), **Audit**, **Document**, **Templates**, **Git**, **Registro** buttons and the **Más** menu.
 5. If the provider has no key, click **Configurar claves** and add one.
@@ -162,14 +162,21 @@ OpenAI is predefined with `https://api.openai.com/v1` and models `gpt-4.1`, `gpt
 
 *Provider settings; in the screenshot, DeepSeek is selected and the key is stored (the field does not show it).*
 
-### 4.2. Read-only and write mode
+### 4.2. Access modes
 
-- The Add-In starts in **read-only** mode.
-- Enable **Permitir cambios en el proyecto (con confirmación)** to allow writes. The state is held in the gateway session and the Add-In posts the change to `/api/mode`.
-- Tools such as `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` or `SaveProject` ask for approval or are blocked depending on the mode and gateway policy.
-- The approval dialog shows the **tool** and its **arguments** in two tabs: **Arguments** and **Preview** (dry-run or diff). You can **Permitir**, **Denegar** or check **Recordar esta herramienta durante esta conversación**.
-- Read tools run without asking.
+- The **access mode** selector is in the top bar. The Add-In starts in **Read-only** mode.
+- **Read-only**: the agent receives no write tools; any attempt to modify the project is rejected.
+- **Permission with confirmation**: write tools ask for approval before running. The dialog shows the **tool** and its **arguments** in two tabs: **Arguments** and **Preview** (dry-run or diff). You can **Permitir**, **Denegar** or check **Recordar esta herramienta durante esta conversación**. Compile and save need no extra approval.
+- **Full access**: the agent applies changes without asking for confirmation. Every write still creates an automatic **checkpoint**, and **Undo last change** remains available. Enable it only if you trust the task; the selector turns amber and its tooltip warns you.
+- The mode is kept in the gateway session and the Add-In posts it to `/api/mode`. It is not stored in `config.json`; after restarting the gateway it returns to **Read-only**.
+- Tools such as `PlcBuildAndImport`, `ImportBlock`, `WritePlcSclSourceFile` or `SaveProject` are blocked in Read-only and run according to the mode in the other two.
+- Read tools run without asking in all three modes.
 - PLC download/online, delete, project open/close/create, hardware, HMI writing and release tools are excluded. HMI reading is available.
+
+
+<p align="center"><img src="screenshots/tia-mode.png" alt="Access mode selector" width="560"></p>
+
+<p align="center"><em>Mode selector: three permission levels; Full access keeps checkpoints and undo.</em></p>
 
 <p align="center"><img src="screenshots/tia-approval.png" alt="Write approval dialog" width="480"></p>
 
@@ -457,8 +464,8 @@ Endpoints:
 ### Approvals
 
 - If a write does not run, check whether an approval dialog is pending; **Denegar** leaves the tool unexecuted and the model receives the denial.
-- In read-only mode writes are rejected directly; enable **Permitir cambios en el proyecto (con confirmación)**.
-- **Recordar** only affects the current gateway conversation.
+- In **Read-only** mode writes are rejected directly; switch to **Permission with confirmation** or **Full access**.
+- **Recordar** is only offered in **Permission with confirmation** and affects the current gateway conversation; **Full access** shows no approval dialogs.
 
 ### Windows SmartScreen warns when opening the installer
 
