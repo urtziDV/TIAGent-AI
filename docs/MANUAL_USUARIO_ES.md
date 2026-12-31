@@ -60,6 +60,10 @@ Descarga `installer\dist\TIAgentAI-Setup-0.14.1.exe` y haz doble clic. No hay qu
 
 *Asistente de instalación; la ruta se muestra enmascarada.*
 
+<p align="center"><img src="screenshots/tia-installer-warning.png" alt="Aviso cuando no se detecta el MCP" width="360"></p>
+
+<p align="center"><em>Si no se detecta el MCP, el asistente avisa y ofrece abrir la última release; la página mantiene el enlace directo.</em></p>
+
 **No incluye Node.js ni el runtime MCP**: son requisitos externos que se detectan. Tampoco incluye el paquete V20 (requiere su SDK). El `.exe` no está firmado; Windows SmartScreen puede pedir confirmación («Más información» → «Ejecutar de todas formas»).
 
 ### 3.2. Instalación con PowerShell
@@ -156,7 +160,7 @@ OpenAI viene predefinido con `https://api.openai.com/v1` y los modelos `gpt-4.1`
 
 <p align="center"><img src="screenshots/tia-settings.png" alt="Configuración de proveedor" width="430"></p>
 
-*Configuración del proveedor; en la captura, OpenAI está seleccionado y la clave está vacía.*
+*Configuración del proveedor; en la captura, DeepSeek está seleccionado y la clave está guardada (el campo no la muestra).*
 
 ### 4.2. Solo lectura y escritura
 

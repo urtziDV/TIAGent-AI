@@ -63,6 +63,12 @@ The installer is a Spanish-language Windows wizard that installs the Add-In and 
 
 <p align="center"><em>Installation wizard: detects TIA V19/V21, Node.js and the MCP folder. The path is masked.</em></p>
 
+| Warning when the MCP is missing | MCP page when not detected |
+|---|---|
+| <img src="docs/screenshots/tia-installer-warning.png" alt="Installer warning when the MCP is not detected" width="230"> | <img src="docs/screenshots/tia-installer-mcp.png" alt="MCP page with a link to the latest release" width="360"> |
+
+<p align="center"><em>If the MCP is not detected, the wizard warns and offers to open the latest release; the page keeps the direct link.</em></p>
+
 The installer source is under `installer/` (Inno Setup 6.7+, preflight detection and `build-installer.ps1`).
 
 ## Screenshots
@@ -71,7 +77,7 @@ The installer source is under `installer/` (Inno Setup 6.7+, preflight detection
   <img src="docs/screenshots/tia-chat.png" alt="TIAgent AI chat window with TIA Portal V21" width="760">
 </p>
 
-<p align="center"><em>Add-In window using the real gateway with TIA Portal V21 connected. The project name is masked; OpenAI is available in the provider list in “Configurar claves”.</em></p>
+<p align="center"><em>Add-In window with the Fluent interface and TIA Portal V21 connected. The project name is masked; providers are configured in “Configurar claves”.</em></p>
 
 | TIA project context menu | TIA Portal Add-Ins card |
 |---|---|
@@ -80,16 +86,16 @@ The installer source is under `installer/` (Inno Setup 6.7+, preflight detection
 The dedicated icon is shown in the window for all three versions. The context-menu action uses the TIA Portal icon API from V20 onward; on **V19 the menu is text only**. The Add-Ins card shows the active package.
 
 <p align="center">
-  <img src="docs/gifs/tia-streaming.gif" alt="TIAgent AI streaming animation with OpenAI" width="720">
+  <img src="docs/gifs/tia-streaming.gif" alt="TIAgent AI streaming animation with the Fluent interface" width="720">
 </p>
 
-<p align="center"><em>Animated demo of the real window with sample text: streaming is flushed in batches and the transcript auto-scrolls without moving the input box. TIA status is real; no model was called and no project was modified. The project name is masked.</em></p>
+<p align="center"><em>Animated demo of the real interface with sample text: streaming is flushed in batches and the transcript auto-scrolls without moving the input box. TIA status is real; no model was called and no project was modified. The project name is masked.</em></p>
 
-| Provider settings (OpenAI) | Write approval |
+| Provider settings (DeepSeek) | Write approval |
 |---|---|
 | <img src="docs/screenshots/tia-settings.png" alt="Provider settings" width="300"> | <img src="docs/screenshots/tia-approval.png" alt="Write approval dialog" width="330"> |
 
-The settings dialog lets you change provider, key, URL, models and default model. The approval dialog shows the tool and its arguments before a write; in the screenshot the arguments are sample data and the key is empty.
+The settings dialog lets you change provider, key, URL, models and default model. The approval dialog shows the tool and its arguments before a write; in the screenshot the arguments are sample data.
 
 <p align="center"><img src="docs/screenshots/tia-templates.png" alt="Block template library" width="560"></p>
 
@@ -263,9 +269,9 @@ node scripts\install-config.js "C:\path\to\TIA_Portal_Openness_MCP"
 
 ## Status and tests
 
-- **Installer .exe**: tested silently on the development machine; it detected V19/V21, Node.js 25.8.1 and the configured MCP, upgraded the Add-In/gateway to 0.14.1 and preserved the DeepSeek key. The wizard MCP page was also validated.
+- **Installer .exe**: tested silently on the development machine; it detected V19/V21, Node.js 25.8.1 and the configured MCP, upgraded the Add-In/gateway to 0.14.1 and preserved the DeepSeek key. The wizard MCP page was also validated and, with a test build without MCP, the warning with the option to open the latest release.
 - **Real V21 gateway**: started with the V21 MCP engine; `connected: true`, open project and DeepSeek/Claude/OpenAI/Gemini providers. Version selection and ports were tested with the real configuration.
-- **V21 window**: validated with the real gateway and TIA V21; correct logo, OpenAI present, simulated 80-fragment stream with auto-scroll and an empty pending buffer.
+- **V21 window**: validated with the real gateway and TIA V21; Fluent interface, DeepSeek provider visible, simulated streaming with auto-scroll and an empty pending buffer.
 - **V19 window**: the assembly compiled with the V19 SDK loaded in a .NET Framework 4.8 host; port 47831, providers and simulated streaming validated.
 - **V20**: not compiled or tested on this machine (TIA V20 is not installed). The build is ready to generate the package when run with its SDK; the `.exe` installer does not include it.
 - **OpenAI**: provider configured, visible in the UI and set to the ChatGPT-compatible endpoint/models; no live OpenAI call was made in the test environment (no key).
